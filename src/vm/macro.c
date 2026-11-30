@@ -95,6 +95,126 @@ static int s_macroFlags = HB_SM_DEFAULT;
 
 /* - */
 
+/* Per thread cache of compiled macro expressions used by hb_macroGetValue().
+ *
+ * Compiling a macro (lexer + parser + expression tree + pcode generation)
+ * costs several times more than executing the resulting pcode, and the same
+ * string is very often evaluated repeatedly (loops, filters, index keys).
+ * The generated pcode is reusable because it references only dynamic symbols
+ * (which are never released) - memvars, fields and functions are resolved
+ * when the pcode is executed, not when it is compiled.
+ *
+ * Key: macro text after hb_macroTextSubst(), Flags and supported.
+ * Type() (HB_MACRO_GEN_TYPE) checks symbol existence at compile time so
+ * it is never cached. Direct mapped table, a busy entry is never replaced
+ * (nested macro evaluation may run while cached pcode is being executed).
+ */
+#if ! defined( HB_MACRO_NO_CACHE )
+
+#define HB_MACRO_CACHE_SIZE      64          /* must be power of 2 */
+#define HB_MACRO_CACHE_MAXLEN    256         /* don't cache longer strings */
+
+typedef struct
+{
+   char *      szText;        /* NULL - empty slot */
+   HB_SIZE     nLen;
+   HB_U32      nHash;
+   int         Flags;
+   int         supported;
+   HB_BYTE *   pCode;
+   HB_USHORT   uiListElements;
+   int         iBusy;
+}
+HB_MACRO_CACHE_ITEM, * PHB_MACRO_CACHE_ITEM;
+
+typedef struct
+{
+   HB_MACRO_CACHE_ITEM items[ HB_MACRO_CACHE_SIZE ];
+}
+HB_MACRO_CACHE, * PHB_MACRO_CACHE;
+
+static void hb_macroCacheRelease( void * cargo )
+{
+   PHB_MACRO_CACHE pCache = ( PHB_MACRO_CACHE ) cargo;
+   int i;
+
+   for( i = 0; i < HB_MACRO_CACHE_SIZE; ++i )
+   {
+      if( pCache->items[ i ].szText )
+      {
+         hb_xfree( pCache->items[ i ].szText );
+         hb_xfree( pCache->items[ i ].pCode );
+         pCache->items[ i ].szText = NULL;
+      }
+   }
+}
+
+static HB_TSD_NEW( s_macroCache, sizeof( HB_MACRO_CACHE ), NULL, hb_macroCacheRelease );
+
+static HB_U32 hb_macroCacheHash( const char * szText, HB_SIZE nLen, int Flags, int supported )
+{
+   HB_U32 nHash = 2166136261U;   /* FNV-1a */
+
+   while( nLen-- )
+      nHash = ( nHash ^ ( HB_UCHAR ) *szText++ ) * 16777619U;
+   nHash ^= ( HB_U32 ) Flags * 0x9E3779B1U;
+   nHash ^= ( HB_U32 ) supported * 0x85EBCA77U;
+   return nHash;
+}
+
+static PHB_MACRO_CACHE_ITEM hb_macroCacheFind( PHB_MACRO pMacro, HB_U32 * pnHash )
+{
+   PHB_MACRO_CACHE pCache;
+   PHB_MACRO_CACHE_ITEM pItem;
+   HB_U32 nHash;
+
+   if( pMacro->length > HB_MACRO_CACHE_MAXLEN )
+      return NULL;
+
+   nHash = hb_macroCacheHash( pMacro->string, pMacro->length,
+                              pMacro->Flags, pMacro->supported );
+   *pnHash = nHash;
+   pCache = ( PHB_MACRO_CACHE ) hb_stackGetTSD( &s_macroCache );
+   pItem = &pCache->items[ nHash & ( HB_MACRO_CACHE_SIZE - 1 ) ];
+
+   if( pItem->szText && pItem->nHash == nHash &&
+       pItem->nLen == pMacro->length &&
+       pItem->Flags == pMacro->Flags &&
+       pItem->supported == pMacro->supported &&
+       memcmp( pItem->szText, pMacro->string, pMacro->length ) == 0 )
+      return pItem;
+
+   return NULL;
+}
+
+static void hb_macroCacheStore( PHB_MACRO pMacro, HB_U32 nHash )
+{
+   PHB_MACRO_CACHE pCache = ( PHB_MACRO_CACHE ) hb_stackGetTSD( &s_macroCache );
+   PHB_MACRO_CACHE_ITEM pItem = &pCache->items[ nHash & ( HB_MACRO_CACHE_SIZE - 1 ) ];
+   HB_SIZE nPCodeLen = pMacro->pCodeInfo->nPCodePos;
+
+   if( pItem->iBusy )
+      return;
+
+   if( pItem->szText )
+   {
+      hb_xfree( pItem->szText );
+      hb_xfree( pItem->pCode );
+   }
+   pItem->szText = ( char * ) memcpy( hb_xgrab( pMacro->length + 1 ),
+                                      pMacro->string, pMacro->length );
+   pItem->szText[ pMacro->length ] = '\0';
+   pItem->nLen      = pMacro->length;
+   pItem->nHash     = nHash;
+   pItem->Flags     = pMacro->Flags;
+   pItem->supported = pMacro->supported;
+   pItem->pCode     = ( HB_BYTE * ) memcpy( hb_xgrab( nPCodeLen ),
+                                            pMacro->pCodeInfo->pCode, nPCodeLen );
+   pItem->uiListElements = pMacro->uiListElements;
+}
+
+#endif /* ! HB_MACRO_NO_CACHE */
+
 /* Compile passed string into a pcode buffer
  *
  * 'pMacro' - pointer to HB_MACRO structure that will hold all information
@@ -472,7 +592,37 @@ void hb_macroGetValue( PHB_ITEM pItem, int iContext, int flags )
          }
       }
 
+#if ! defined( HB_MACRO_NO_CACHE )
+      {
+         HB_U32 nHash = 0;
+         PHB_MACRO_CACHE_ITEM pCached = hb_macroCacheFind( &struMacro, &nHash );
+
+         if( pCached )
+         {
+            HB_USHORT uiListElements = pCached->uiListElements;
+
+            hb_stackPop();    /* remove compiled string */
+            pCached->iBusy++;
+            hb_vmExecute( pCached->pCode, NULL );
+            pCached->iBusy--;
+
+            if( iContext == HB_P_MACROPUSHLIST )
+               hb_vmPushLong( uiListElements + 1 );
+
+            if( pszFree )
+               hb_xfree( pszFree );
+            return;
+         }
+
+         iStatus = hb_macroParse( &struMacro );
+
+         if( iStatus == HB_MACRO_OK && ( struMacro.status & HB_MACRO_CONT ) &&
+             struMacro.length <= HB_MACRO_CACHE_MAXLEN )
+            hb_macroCacheStore( &struMacro, nHash );
+      }
+#else
       iStatus = hb_macroParse( &struMacro );
+#endif
 
       if( iStatus == HB_MACRO_OK && ( struMacro.status & HB_MACRO_CONT ) )
       {
