@@ -7,6 +7,10 @@
    Entries may not always be in chronological/commit order.
    See license at the end of file. */
 
+2026-12-01 00:45 UTC+0200 Aleksander Czajczynski (hb fki.pl)
+  * .github/workflows/windows-ci.yml
+    * use archived mirror of MINGW32 that is now deprecated by MSYS2
+
 2026-11-27 23:10 UTC+0200 Aleksander Czajczynski (hb fki.pl)
   + contrib/hbmisc/ntp.prg
   + contrib/hbmisc/tests/ntp.prg
