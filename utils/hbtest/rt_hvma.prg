@@ -651,6 +651,19 @@ PROCEDURE Main_HVMA()
    HBTEST THVMSwitch( -9223372036854775807 - 1 )  IS "min"
 #endif
 
+   /* Macro cache (src/vm/macro.c): the same text evaluated again must see
+      current values, keep its context, survive eviction while it runs */
+
+   HBTEST MCacheRepeat()                  IS "10 20 30 "
+   HBTEST MCacheSet()                     IS "2 4 6 "
+   HBTEST MCacheAliased()                 IS "7 9"
+   HBTEST MCacheBlocks()                  IS "107 1"
+   HBTEST MCacheNested()                  IS 10
+   HBTEST MCacheBusy()                    IS "4 4 4 "
+   HBTEST MCacheError()                   IS "EE"
+   HBTEST MCacheType()                    IS "UC"
+#endif
+
    RETURN
 
 STATIC FUNCTION RTSTR( nValue )
@@ -682,6 +695,109 @@ STATIC FUNCTION THVMSwitch( xValue )
    ENDSWITCH
 
    RETURN "other"
+
+/* a memvar changed between evaluations of the same text */
+STATIC FUNCTION MCacheRepeat()
+   LOCAL c := "mcX * 10", n, cRes := ""
+   MEMVAR mcX
+   PRIVATE mcX
+   FOR n := 1 TO 3
+      mcX := n
+      cRes += hb_ntos( &c ) + " "
+   NEXT
+   RETURN cRes
+
+/* &cVar := x (hb_macroSetValue) repeated */
+STATIC FUNCTION MCacheSet()
+   LOCAL c := "mcY", n, cRes := ""
+   MEMVAR mcY
+   PRIVATE mcY := 0
+   FOR n := 1 TO 3
+      &c := n * 2
+      cRes += hb_ntos( mcY ) + " "
+   NEXT
+   RETURN cRes
+
+/* alias->&cField read and assigned (hb_macroUseAliased) */
+STATIC FUNCTION MCacheAliased()
+   LOCAL c := "F1", cRes, n
+   dbCreate( "mem:mcache", { { "F1", "N", 5, 0 } } )
+   USE mem:mcache NEW EXCLUSIVE ALIAS MCACHE
+   dbAppend()
+   FOR n := 1 TO 2
+      MCACHE->&c := 7
+   NEXT
+   cRes := hb_ntos( MCACHE->&c )
+   MCACHE->&c := 9
+   cRes += " " + hb_ntos( MCACHE->&c )
+   dbCloseArea()
+   dbDrop( "mem:mcache" )
+   RETURN cRes
+
+/* codeblocks made by macros still work after every entry was replaced */
+STATIC FUNCTION MCacheBlocks()
+   LOCAL aB := {}, n
+   FOR n := 1 TO 10
+      AAdd( aB, &( "{| x | x + " + hb_ntos( n ) + " }" ) )
+   NEXT
+   MCacheFill()
+   RETURN hb_ntos( Eval( aB[ 7 ], 100 ) ) + " " + hb_ntos( Eval( aB[ 1 ], 0 ) )
+
+/* the same cached text executed again inside itself */
+STATIC FUNCTION MCacheNested()
+   MEMVAR mcDepth, mcRec
+   PRIVATE mcDepth := 0, mcRec := "MCacheRec()"
+   RETURN &mcRec
+
+FUNCTION MCacheRec()
+   LOCAL n
+   MEMVAR mcDepth, mcRec
+   mcDepth++
+   IF mcDepth < 10
+      n := &mcRec
+   ELSE
+      n := mcDepth
+   ENDIF
+   mcDepth--
+   RETURN n
+
+/* other macros replace every entry while the cached pcode is running */
+STATIC FUNCTION MCacheBusy()
+   LOCAL c := "MCacheFill() + MCacheFill() + 2", n, cRes := ""
+   FOR n := 1 TO 3
+      cRes += hb_ntos( &c ) + " "
+   NEXT
+   RETURN cRes
+
+FUNCTION MCacheFill()
+   LOCAL n, x := 0
+   FOR n := 1 TO 1000
+      x += &( "(" + hb_ntos( n ) + "*0)+0" )
+   NEXT
+   RETURN x + 1
+
+/* a syntax error is not cached: the same text fails again */
+STATIC FUNCTION MCacheError()
+   LOCAL n, cRes := "", c := "1 +* 2"
+   FOR n := 1 TO 2
+      BEGIN SEQUENCE WITH {| e | Break( e ) }
+         c := &c
+         cRes += "-"
+      RECOVER
+         cRes += "E"
+         c := "1 +* 2"
+      END SEQUENCE
+   NEXT
+   RETURN cRes
+
+/* Type() is never cached */
+STATIC FUNCTION MCacheType()
+   LOCAL c := "mcUndefZ", cRes
+   MEMVAR mcUndefZ
+   cRes := Type( c )
+   PRIVATE mcUndefZ := "a"
+   cRes += Type( c )
+   RETURN cRes
 
 #endif
 
