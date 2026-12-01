@@ -7,6 +7,11 @@
    Entries may not always be in chronological/commit order.
    See license at the end of file. */
 
+2026-12-01 21:05 UTC+0200 Aleksander Czajczynski (hb fki.pl)
+  * include/hbdefs.h
+    ! use correct PFLL format specifier when the target is Windows UCRT
+      and GCC compiler is used, it diverged from old MINGW.
+
 2026-12-01 00:45 UTC+0200 Aleksander Czajczynski (hb fki.pl)
   * .github/workflows/windows-ci.yml
     * use archived mirror of MINGW32 that is now deprecated by MSYS2
