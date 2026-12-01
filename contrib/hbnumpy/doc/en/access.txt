@@ -1,0 +1,385 @@
+/* $DOC$
+   $NAME$
+      nd_Get()
+   $CATEGORY$
+      hbnumpy
+   $SUBCATEGORY$
+      Element access and shape
+   $ONELINER$
+      get element or sub-array
+   $SYNTAX$
+      nd_Get( <pND>, <nIdx1> [, <nIdx2>, ...] ) --> nValue | pND
+   $ARGUMENTS$
+      <pND>          ND array (pointer returned by nd_*() functions) or TNDArray object
+      <nIdx1>, ...   1-based indexes, negative counts from the end (-1 = last)
+   $RETURNS$
+      <nValue> | <pND>
+         number when all indexes are given, otherwise copy of
+         sub-array (e.g. row of matrix)
+   $DESCRIPTION$
+      Get element or sub-array.
+   $EXAMPLES$
+      m := nd_FromArray( { { 1, 2, 3 }, { 4, 5, 6 } } )
+      ? nd_Get( m, 2, 3 )   // --> 6
+      ? nd_Get( m, -1, -1 )   // --> 6
+      ? nd_ToString( nd_Get( m, 1 ) )   // --> [1, 2, 3]
+   $STATUS$
+      Ready
+   $COMPLIANCE$
+      Harbour extension, NumPy equivalent: a[i, j].
+   $PLATFORMS$
+      All
+   $FILES$
+      Library is hbnumpy.
+   $SEEALSO$
+      nd_Set(), nd_Slice()
+   $END$
+ */
+
+/* $DOC$
+   $NAME$
+      nd_Set()
+   $CATEGORY$
+      hbnumpy
+   $SUBCATEGORY$
+      Element access and shape
+   $ONELINER$
+      set element or sub-array (in place)
+   $SYNTAX$
+      nd_Set( <pND>, <nIdx1> [, <nIdx2>, ...], <nValue>|<pValues> ) --> pND
+   $ARGUMENTS$
+      <pND>              ND array (pointer returned by nd_*() functions) or TNDArray object
+      <nIdx1>, ...       1-based indexes, negative counts from the end
+      <nValue>|<pValues> new value; with fewer indexes than dimensions the whole
+                         sub-array is filled with the number or copied from ND array
+                         of the same size
+   $RETURNS$
+      <pND>          the same (changed) array
+   $DESCRIPTION$
+      One of the two functions which change array in place (with nd_Fill()).
+   $EXAMPLES$
+      m := nd_FromArray( { { 1, 2, 3 }, { 4, 5, 6 } } )
+      nd_Set( m, 1, 1, 9 )
+      nd_Set( m, 2, 0 )
+      ? nd_ToString( m )   // --> [[9, 2, 3], [0, 0, 0]]
+   $STATUS$
+      Ready
+   $COMPLIANCE$
+      Harbour extension, NumPy equivalent: a[i, j] = x.
+   $PLATFORMS$
+      All
+   $FILES$
+      Library is hbnumpy.
+   $SEEALSO$
+      nd_Get(), nd_Fill()
+   $END$
+ */
+
+/* $DOC$
+   $NAME$
+      nd_Fill()
+   $CATEGORY$
+      hbnumpy
+   $SUBCATEGORY$
+      Element access and shape
+   $ONELINER$
+      fill whole array with a value (in place)
+   $SYNTAX$
+      nd_Fill( <pND>, <nValue> ) --> pND
+   $ARGUMENTS$
+      <pND>          ND array (pointer returned by nd_*() functions) or TNDArray object
+      <nValue>       number
+   $RETURNS$
+      <pND>          the same array
+   $DESCRIPTION$
+      Fill whole array with a value (in place).
+   $EXAMPLES$
+      x := nd_Zeros( 3 )
+      nd_Fill( x, 2 )
+      ? nd_ToString( x )   // --> [2, 2, 2]
+   $STATUS$
+      Ready
+   $COMPLIANCE$
+      Harbour extension, NumPy equivalent: ndarray.fill().
+   $PLATFORMS$
+      All
+   $FILES$
+      Library is hbnumpy.
+   $SEEALSO$
+      nd_Set()
+   $END$
+ */
+
+/* $DOC$
+   $NAME$
+      nd_Slice()
+   $CATEGORY$
+      hbnumpy
+   $SUBCATEGORY$
+      Element access and shape
+   $ONELINER$
+      part of array (ranges along axes)
+   $SYNTAX$
+      nd_Slice( <pND>, <xAxis1> [, <xAxis2>, ...] ) --> pND | nValue
+   $ARGUMENTS$
+      <pND>          ND array (pointer returned by nd_*() functions) or TNDArray object
+      <xAxis>        for each axis:
+                       NIL - whole axis
+                       <nIndex> - single position, the axis is removed
+                       { [<nFrom>], [<nTo>] [, <nStep>] } - inclusive range,
+                       negative positions from the end, negative step reverses
+                     missing trailing axes mean whole axis
+   $RETURNS$
+      <pND>          copy of selected part (number when single element remains)
+   $DESCRIPTION$
+      Ranges are inclusive like FOR..NEXT (NumPy excludes the end).
+   $EXAMPLES$
+      m := nd_FromArray( { { 1, 2, 3 }, { 4, 5, 6 }, { 7, 8, 9 } } )
+      ? nd_ToString( nd_Slice( m, { 1, 2 }, { 2, 3 } ) )   // --> [[2, 3], [5, 6]]
+      ? nd_ToString( nd_Slice( m, NIL, 2 ) )   // --> [2, 5, 8]
+      ? nd_ToString( nd_Slice( nd_Range( 1, 6 ), { 1, -1, 2 } ) )   // --> [1, 3, 5]
+   $STATUS$
+      Ready
+   $COMPLIANCE$
+      Harbour extension, NumPy equivalent: a[from:to:step].
+   $PLATFORMS$
+      All
+   $FILES$
+      Library is hbnumpy.
+   $SEEALSO$
+      nd_Get(), nd_Take(), nd_Compress()
+   $END$
+ */
+
+/* $DOC$
+   $NAME$
+      nd_Reshape()
+   $CATEGORY$
+      hbnumpy
+   $SUBCATEGORY$
+      Element access and shape
+   $ONELINER$
+      same data with different shape
+   $SYNTAX$
+      nd_Reshape( <pND>, <aShape> ) --> pND
+   $ARGUMENTS$
+      <pND>          ND array (pointer returned by nd_*() functions) or TNDArray object
+      <aShape>       new dimension sizes, total size must not change; one of them
+                     can be -1 (computed)
+   $RETURNS$
+      <pND>          reshaped copy
+   $DESCRIPTION$
+      Same data with different shape.
+   $EXAMPLES$
+      ? nd_ToString( nd_Reshape( nd_Range( 1, 6 ), { 2, -1 } ) )   // --> [[1, 2, 3], [4, 5, 6]]
+   $STATUS$
+      Ready
+   $COMPLIANCE$
+      Harbour extension, NumPy equivalent: numpy.reshape().
+   $PLATFORMS$
+      All
+   $FILES$
+      Library is hbnumpy.
+   $SEEALSO$
+      nd_Flatten()
+   $END$
+ */
+
+/* $DOC$
+   $NAME$
+      nd_Flatten()
+   $CATEGORY$
+      hbnumpy
+   $SUBCATEGORY$
+      Element access and shape
+   $ONELINER$
+      1D copy of array
+   $SYNTAX$
+      nd_Flatten( <pND> ) --> pND
+   $ARGUMENTS$
+      <pND>          ND array (pointer returned by nd_*() functions) or TNDArray object
+   $RETURNS$
+      <pND>          1D array, elements row by row
+   $DESCRIPTION$
+      1D copy of array.
+   $EXAMPLES$
+      ? nd_ToString( nd_Flatten( nd_Eye( 2 ) ) )   // --> [1, 0, 0, 1]
+   $STATUS$
+      Ready
+   $COMPLIANCE$
+      Harbour extension, NumPy equivalent: ndarray.flatten().
+   $PLATFORMS$
+      All
+   $FILES$
+      Library is hbnumpy.
+   $SEEALSO$
+      nd_Reshape()
+   $END$
+ */
+
+/* $DOC$
+   $NAME$
+      nd_Transpose()
+   $CATEGORY$
+      hbnumpy
+   $SUBCATEGORY$
+      Element access and shape
+   $ONELINER$
+      transposed array
+   $SYNTAX$
+      nd_Transpose( <pND> ) --> pND
+   $ARGUMENTS$
+      <pND>          ND array (pointer returned by nd_*() functions) or TNDArray object
+   $RETURNS$
+      <pND>          copy with reversed order of axes
+   $DESCRIPTION$
+      Transposed array.
+   $EXAMPLES$
+      ? nd_ToString( nd_Transpose( nd_FromArray( { { 1, 2 }, { 3, 4 } } ) ) )   // --> [[1, 3], [2, 4]]
+   $STATUS$
+      Ready
+   $COMPLIANCE$
+      Harbour extension, NumPy equivalent: numpy.transpose().
+   $PLATFORMS$
+      All
+   $FILES$
+      Library is hbnumpy.
+   $END$
+ */
+
+/* $DOC$
+   $NAME$
+      nd_Concat()
+   $CATEGORY$
+      hbnumpy
+   $SUBCATEGORY$
+      Element access and shape
+   $ONELINER$
+      join two arrays along axis
+   $SYNTAX$
+      nd_Concat( <pND1>, <pND2> [, <nAxis>=1] ) --> pND
+   $ARGUMENTS$
+      <pND1>, <pND2> arrays with the same number of dimensions and same sizes
+                     except the joined axis
+      <nAxis>        axis to join, default 1 (rows)
+   $RETURNS$
+      <pND>          new array
+   $DESCRIPTION$
+      Join two arrays along axis.
+   $EXAMPLES$
+      a := nd_FromArray( { { 1, 2 } } )
+      b := nd_FromArray( { { 3, 4 } } )
+      ? nd_ToString( nd_Concat( a, b ) )   // --> [[1, 2], [3, 4]]
+      ? nd_ToString( nd_Concat( a, b, 2 ) )   // --> [[1, 2, 3, 4]]
+   $STATUS$
+      Ready
+   $COMPLIANCE$
+      Harbour extension, NumPy equivalent: numpy.concatenate().
+   $PLATFORMS$
+      All
+   $FILES$
+      Library is hbnumpy.
+   $END$
+ */
+
+/* $DOC$
+   $NAME$
+      nd_Take()
+   $CATEGORY$
+      hbnumpy
+   $SUBCATEGORY$
+      Element access and shape
+   $ONELINER$
+      elements at given positions
+   $SYNTAX$
+      nd_Take( <pND>, <aPositions>|<pPositions> ) --> pND
+   $ARGUMENTS$
+      <pND>                  ND array (pointer returned by nd_*() functions) or TNDArray object
+      <aPositions>|<pPositions>
+                             1-based positions in flattened array, negative from the end
+   $RETURNS$
+      <pND>          selected elements (shape of positions)
+   $DESCRIPTION$
+      Useful with nd_ArgSort().
+   $EXAMPLES$
+      ? nd_ToString( nd_Take( nd_FromArray( { 10, 20, 30 } ), { 3, 1 } ) )   // --> [30, 10]
+   $STATUS$
+      Ready
+   $COMPLIANCE$
+      Harbour extension, NumPy equivalent: numpy.take().
+   $PLATFORMS$
+      All
+   $FILES$
+      Library is hbnumpy.
+   $SEEALSO$
+      nd_ArgSort(), nd_Compress()
+   $END$
+ */
+
+/* $DOC$
+   $NAME$
+      nd_Where()
+   $CATEGORY$
+      hbnumpy
+   $SUBCATEGORY$
+      Element access and shape
+   $ONELINER$
+      choose elements by condition
+   $SYNTAX$
+      nd_Where( <pCond>, <xIfTrue>, <xIfFalse> ) --> pND
+   $ARGUMENTS$
+      <pCond>               ND array, non-zero means true
+      <xIfTrue>, <xIfFalse> ND arrays or numbers (broadcasting)
+   $RETURNS$
+      <pND>          element from <xIfTrue> where condition is non-zero, else from <xIfFalse>
+   $DESCRIPTION$
+      Choose elements by condition.
+   $EXAMPLES$
+      x := nd_FromArray( { -1, 2, -3 } )
+      ? nd_ToString( nd_Where( nd_GT( x, 0 ), x, 0 ) )   // --> [0, 2, 0]
+   $STATUS$
+      Ready
+   $COMPLIANCE$
+      Harbour extension, NumPy equivalent: numpy.where().
+   $PLATFORMS$
+      All
+   $FILES$
+      Library is hbnumpy.
+   $SEEALSO$
+      nd_Compress(), nd_GT()
+   $END$
+ */
+
+/* $DOC$
+   $NAME$
+      nd_Compress()
+   $CATEGORY$
+      hbnumpy
+   $SUBCATEGORY$
+      Element access and shape
+   $ONELINER$
+      elements where mask is non-zero
+   $SYNTAX$
+      nd_Compress( <pND>, <pMask> ) --> pND
+   $ARGUMENTS$
+      <pND>          ND array (pointer returned by nd_*() functions) or TNDArray object
+      <pMask>        ND array of the same size, typically result of comparison
+   $RETURNS$
+      <pND>          1D array of selected elements (NumPy a[mask])
+   $DESCRIPTION$
+      Elements where mask is non-zero.
+   $EXAMPLES$
+      x := nd_FromArray( { -1, 2, -3, 4 } )
+      ? nd_ToString( nd_Compress( x, nd_GT( x, 0 ) ) )   // --> [2, 4]
+   $STATUS$
+      Ready
+   $COMPLIANCE$
+      Harbour extension, NumPy equivalent: a[mask].
+   $PLATFORMS$
+      All
+   $FILES$
+      Library is hbnumpy.
+   $SEEALSO$
+      nd_Where()
+   $END$
+ */

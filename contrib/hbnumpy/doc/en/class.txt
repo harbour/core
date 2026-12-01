@@ -1,0 +1,84 @@
+/* $DOC$
+   $NAME$
+      NDArray()
+   $CATEGORY$
+      hbnumpy
+   $SUBCATEGORY$
+      TNDArray class
+   $ONELINER$
+      create TNDArray object
+   $SYNTAX$
+      NDArray( <xValue> ) --> oNDArray
+   $ARGUMENTS$
+      <xValue>       Harbour array, number, ND array (wrapped, not copied) or
+                     TNDArray object (copied)
+   $RETURNS$
+      <oNDArray>     TNDArray object
+   $DESCRIPTION$
+      Object interface to ND arrays. Every nd_<Name>( <pND>, ... ) function is
+      available as method o:<Name>( ... ), ND results are returned as objects.
+
+      Operators: + - * / % ^ and < <= > >= work element by element.
+      o[ i ] returns element or sub-array, o[ i ] := x changes it.
+      o:T is transposed array, o:pND the underlying ND pointer.
+
+      Harbour limitations: a number on the left side (2 * o) and unary
+      minus (-o) are not supported - use o * 2 and o:Negative(). Operators
+      == and != are not overloaded (IF o == NIL must keep working), use
+      o:EQ() and o:NE(). o[ i ][ j ] := x does not change o (o[ i ] is a
+      copy), use o:Set( i, j, x ).
+
+      All nd_*() functions accept TNDArray objects in place of ND arrays.
+   $EXAMPLES$
+      o := NDArray( { { 1, 2 }, { 3, 4 } } )
+      ? o:Sum()   // --> 10
+      ? ( o * 2 + 1 ):ToString()   // --> [[3, 5], [7, 9]]
+      ? o:T:ToString()   // --> [[1, 3], [2, 4]]
+      ? o:MatMul( o ):ToString()   // --> [[7, 10], [15, 22]]
+      ? o[ 2 ][ 1 ]   // --> 3
+      ? NDArray( { 3, 1, 2 } ):Sort():CumSum():ToString()   // --> [1, 3, 6]
+      ? nd_Sum( o )   // --> 10
+   $STATUS$
+      Ready
+   $COMPLIANCE$
+      Harbour extension, NumPy equivalent: numpy.array().
+   $PLATFORMS$
+      All
+   $FILES$
+      Library is hbnumpy.
+   $SEEALSO$
+      TNDArray(), nd_FromArray()
+   $END$
+ */
+
+/* $DOC$
+   $NAME$
+      TNDArray()
+   $CATEGORY$
+      hbnumpy
+   $SUBCATEGORY$
+      TNDArray class
+   $ONELINER$
+      ND array class
+   $SYNTAX$
+      TNDArray():New( <xValue> ) --> oNDArray
+   $ARGUMENTS$
+      <xValue>       as NDArray()
+   $RETURNS$
+      <oNDArray>     new object
+   $DESCRIPTION$
+      See NDArray().
+   $EXAMPLES$
+      ? TNDArray():New( { 1, 2 } ):Size()   // --> 2
+   $STATUS$
+      Ready
+   $COMPLIANCE$
+      Harbour extension, NumPy equivalent: numpy.ndarray.
+   $PLATFORMS$
+      All
+   $FILES$
+      Library is hbnumpy.
+   $SEEALSO$
+      NDArray()
+   $END$
+ */
