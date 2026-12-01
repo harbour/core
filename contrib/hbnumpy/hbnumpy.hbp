@@ -1,0 +1,19 @@
+-hblib
+-inc
+
+-o${hb_name}
+
+-w3 -es2
+
+# sprintf() with %g is used on purpose (hb_snprintf() has no %g), buffers are sized
+{allmsvc}-cflag=-D_CRT_SECURE_NO_WARNINGS
+
+${hb_name}.hbx
+
+core.c
+linalg.c
+stats.c
+random.c
+io.c
+fft.c
+tndarray.prg

@@ -1,0 +1,655 @@
+/* $DOC$
+   $NAME$
+      nd_Add()
+   $CATEGORY$
+      hbnumpy
+   $SUBCATEGORY$
+      Element-wise arithmetic
+   $ONELINER$
+      element-wise addition
+   $SYNTAX$
+      nd_Add( <xA>, <xB> ) --> pND
+   $ARGUMENTS$
+      <xA>, <xB>     ND arrays or numbers
+   $RETURNS$
+      <pND>          new array
+   $DESCRIPTION$
+      Operands are ND arrays or numbers. Arrays of different shapes are
+      combined by NumPy broadcasting rules: shapes are compared from the
+      last dimension, sizes must be equal or one of them 1.
+   $EXAMPLES$
+      a := nd_FromArray( { 1, 2, 3 } )
+      ? nd_ToString( nd_Add( a, 10 ) )   // --> [11, 12, 13]
+      ? nd_ToString( nd_Add( nd_FromArray( { { 1 }, { 2 } } ), a ) )   // --> [[2, 3, 4], [3, 4, 5]]
+   $STATUS$
+      Ready
+   $COMPLIANCE$
+      Harbour extension, NumPy equivalent: numpy.add().
+   $PLATFORMS$
+      All
+   $FILES$
+      Library is hbnumpy.
+   $SEEALSO$
+      nd_Sub(), nd_Mul()
+   $END$
+ */
+
+/* $DOC$
+   $NAME$
+      nd_Sub()
+   $CATEGORY$
+      hbnumpy
+   $SUBCATEGORY$
+      Element-wise arithmetic
+   $ONELINER$
+      element-wise subtraction
+   $SYNTAX$
+      nd_Sub( <xA>, <xB> ) --> pND
+   $ARGUMENTS$
+      <xA>, <xB>     ND arrays or numbers
+   $RETURNS$
+      <pND>          new array
+   $DESCRIPTION$
+      Operands are ND arrays or numbers. Arrays of different shapes are
+      combined by NumPy broadcasting rules: shapes are compared from the
+      last dimension, sizes must be equal or one of them 1.
+   $EXAMPLES$
+      a := nd_FromArray( { 1, 2, 3 } )
+      ? nd_ToString( nd_Sub( 10, a ) )   // --> [9, 8, 7]
+   $STATUS$
+      Ready
+   $COMPLIANCE$
+      Harbour extension, NumPy equivalent: numpy.subtract().
+   $PLATFORMS$
+      All
+   $FILES$
+      Library is hbnumpy.
+   $SEEALSO$
+      nd_Add(), nd_Mul(), nd_Div(), nd_Power()
+   $END$
+ */
+
+/* $DOC$
+   $NAME$
+      nd_Mul()
+   $CATEGORY$
+      hbnumpy
+   $SUBCATEGORY$
+      Element-wise arithmetic
+   $ONELINER$
+      element-wise multiplication
+   $SYNTAX$
+      nd_Mul( <xA>, <xB> ) --> pND
+   $ARGUMENTS$
+      <xA>, <xB>     ND arrays or numbers
+   $RETURNS$
+      <pND>          new array
+   $DESCRIPTION$
+      Operands are ND arrays or numbers. Arrays of different shapes are
+      combined by NumPy broadcasting rules: shapes are compared from the
+      last dimension, sizes must be equal or one of them 1.
+
+      Multiplication (element by element, see nd_MatMul() for matrices)
+   $EXAMPLES$
+      a := nd_FromArray( { 1, 2, 3 } )
+      ? nd_ToString( nd_Mul( a, a ) )   // --> [1, 4, 9]
+   $STATUS$
+      Ready
+   $COMPLIANCE$
+      Harbour extension, NumPy equivalent: numpy.multiply().
+   $PLATFORMS$
+      All
+   $FILES$
+      Library is hbnumpy.
+   $SEEALSO$
+      nd_Add(), nd_Sub(), nd_Div(), nd_Power()
+   $END$
+ */
+
+/* $DOC$
+   $NAME$
+      nd_Div()
+   $CATEGORY$
+      hbnumpy
+   $SUBCATEGORY$
+      Element-wise arithmetic
+   $ONELINER$
+      element-wise division
+   $SYNTAX$
+      nd_Div( <xA>, <xB> ) --> pND
+   $ARGUMENTS$
+      <xA>, <xB>     ND arrays or numbers
+   $RETURNS$
+      <pND>          new array
+   $DESCRIPTION$
+      Operands are ND arrays or numbers. Arrays of different shapes are
+      combined by NumPy broadcasting rules: shapes are compared from the
+      last dimension, sizes must be equal or one of them 1.
+
+      Division (x / 0 gives inf or nan, no error)
+   $EXAMPLES$
+      a := nd_FromArray( { 1, 2, 3 } )
+      ? nd_ToString( nd_Div( a, 2 ) )   // --> [0.5, 1, 1.5]
+   $STATUS$
+      Ready
+   $COMPLIANCE$
+      Harbour extension, NumPy equivalent: numpy.divide().
+   $PLATFORMS$
+      All
+   $FILES$
+      Library is hbnumpy.
+   $SEEALSO$
+      nd_Add(), nd_Sub(), nd_Mul(), nd_Power()
+   $END$
+ */
+
+/* $DOC$
+   $NAME$
+      nd_Power()
+   $CATEGORY$
+      hbnumpy
+   $SUBCATEGORY$
+      Element-wise arithmetic
+   $ONELINER$
+      element-wise power
+   $SYNTAX$
+      nd_Power( <xA>, <xB> ) --> pND
+   $ARGUMENTS$
+      <xA>, <xB>     ND arrays or numbers
+   $RETURNS$
+      <pND>          new array
+   $DESCRIPTION$
+      Operands are ND arrays or numbers. Arrays of different shapes are
+      combined by NumPy broadcasting rules: shapes are compared from the
+      last dimension, sizes must be equal or one of them 1.
+   $EXAMPLES$
+      a := nd_FromArray( { 1, 2, 3 } )
+      ? nd_ToString( nd_Power( a, 2 ) )   // --> [1, 4, 9]
+      ? nd_ToString( nd_Power( 2, a ) )   // --> [2, 4, 8]
+   $STATUS$
+      Ready
+   $COMPLIANCE$
+      Harbour extension, NumPy equivalent: numpy.power().
+   $PLATFORMS$
+      All
+   $FILES$
+      Library is hbnumpy.
+   $SEEALSO$
+      nd_Add(), nd_Sub(), nd_Mul(), nd_Div()
+   $END$
+ */
+
+/* $DOC$
+   $NAME$
+      nd_Mod()
+   $CATEGORY$
+      hbnumpy
+   $SUBCATEGORY$
+      Element-wise arithmetic
+   $ONELINER$
+      element-wise remainder with the sign of divisor
+   $SYNTAX$
+      nd_Mod( <xA>, <xB> ) --> pND
+   $ARGUMENTS$
+      <xA>, <xB>     ND arrays or numbers
+   $RETURNS$
+      <pND>          new array
+   $DESCRIPTION$
+      Operands are ND arrays or numbers. Arrays of different shapes are
+      combined by NumPy broadcasting rules: shapes are compared from the
+      last dimension, sizes must be equal or one of them 1.
+
+      Remainder with the sign of divisor (like NumPy and Python)
+   $EXAMPLES$
+      ? nd_ToString( nd_Mod( nd_FromArray( { 5, -5 } ), 3 ) )   // --> [2, 1]
+   $STATUS$
+      Ready
+   $COMPLIANCE$
+      Harbour extension, NumPy equivalent: numpy.mod().
+      Harbour % operator keeps sign of dividend: -5 % 3 is -2, nd_Mod() gives 1.
+   $PLATFORMS$
+      All
+   $FILES$
+      Library is hbnumpy.
+   $SEEALSO$
+      nd_Add(), nd_Sub(), nd_Mul(), nd_Div(), nd_Power()
+   $END$
+ */
+
+/* $DOC$
+   $NAME$
+      nd_Maximum()
+   $CATEGORY$
+      hbnumpy
+   $SUBCATEGORY$
+      Element-wise arithmetic
+   $ONELINER$
+      element-wise larger of two values
+   $SYNTAX$
+      nd_Maximum( <xA>, <xB> ) --> pND
+   $ARGUMENTS$
+      <xA>, <xB>     ND arrays or numbers
+   $RETURNS$
+      <pND>          new array
+   $DESCRIPTION$
+      Operands are ND arrays or numbers. Arrays of different shapes are
+      combined by NumPy broadcasting rules: shapes are compared from the
+      last dimension, sizes must be equal or one of them 1.
+   $EXAMPLES$
+      ? nd_ToString( nd_Maximum( nd_FromArray( { 1, 2, 3 } ), 2 ) )   // --> [2, 2, 3]
+   $STATUS$
+      Ready
+   $COMPLIANCE$
+      Harbour extension, NumPy equivalent: numpy.maximum().
+   $PLATFORMS$
+      All
+   $FILES$
+      Library is hbnumpy.
+   $SEEALSO$
+      nd_Add(), nd_Sub(), nd_Mul(), nd_Div(), nd_Power()
+   $END$
+ */
+
+/* $DOC$
+   $NAME$
+      nd_Minimum()
+   $CATEGORY$
+      hbnumpy
+   $SUBCATEGORY$
+      Element-wise arithmetic
+   $ONELINER$
+      element-wise smaller of two values
+   $SYNTAX$
+      nd_Minimum( <xA>, <xB> ) --> pND
+   $ARGUMENTS$
+      <xA>, <xB>     ND arrays or numbers
+   $RETURNS$
+      <pND>          new array
+   $DESCRIPTION$
+      Operands are ND arrays or numbers. Arrays of different shapes are
+      combined by NumPy broadcasting rules: shapes are compared from the
+      last dimension, sizes must be equal or one of them 1.
+   $EXAMPLES$
+      ? nd_ToString( nd_Minimum( nd_FromArray( { 1, 2, 3 } ), 2 ) )   // --> [1, 2, 2]
+   $STATUS$
+      Ready
+   $COMPLIANCE$
+      Harbour extension, NumPy equivalent: numpy.minimum().
+   $PLATFORMS$
+      All
+   $FILES$
+      Library is hbnumpy.
+   $SEEALSO$
+      nd_Add(), nd_Sub(), nd_Mul(), nd_Div(), nd_Power()
+   $END$
+ */
+
+/* $DOC$
+   $NAME$
+      nd_GT()
+   $CATEGORY$
+      hbnumpy
+   $SUBCATEGORY$
+      Element-wise arithmetic
+   $ONELINER$
+      element-wise comparison >
+   $SYNTAX$
+      nd_GT( <xA>, <xB> ) --> pND
+   $ARGUMENTS$
+      <xA>, <xB>     ND arrays or numbers (broadcasting)
+   $RETURNS$
+      <pND>          1 where <xA> > <xB>, else 0
+   $DESCRIPTION$
+      Results can be used as masks for nd_Where(), nd_Compress() or summed
+      with nd_Sum() to count matching elements.
+   $EXAMPLES$
+      a := nd_FromArray( { 1, 2, 3 } )
+      ? nd_ToString( nd_GT( a, 1 ) )   // --> [0, 1, 1]
+   $STATUS$
+      Ready
+   $COMPLIANCE$
+      Harbour extension, NumPy equivalent: numpy.greater().
+   $PLATFORMS$
+      All
+   $FILES$
+      Library is hbnumpy.
+   $SEEALSO$
+      nd_Where(), nd_Compress(), nd_IsClose()
+   $END$
+ */
+
+/* $DOC$
+   $NAME$
+      nd_GE()
+   $CATEGORY$
+      hbnumpy
+   $SUBCATEGORY$
+      Element-wise arithmetic
+   $ONELINER$
+      element-wise comparison >=
+   $SYNTAX$
+      nd_GE( <xA>, <xB> ) --> pND
+   $ARGUMENTS$
+      <xA>, <xB>     ND arrays or numbers (broadcasting)
+   $RETURNS$
+      <pND>          1 where <xA> >= <xB>, else 0
+   $DESCRIPTION$
+      Results can be used as masks for nd_Where(), nd_Compress() or summed
+      with nd_Sum() to count matching elements.
+   $EXAMPLES$
+      a := nd_FromArray( { 1, 2, 3 } )
+      ? nd_ToString( nd_GE( a, 2 ) )   // --> [0, 1, 1]
+   $STATUS$
+      Ready
+   $COMPLIANCE$
+      Harbour extension, NumPy equivalent: numpy.greater_equal().
+   $PLATFORMS$
+      All
+   $FILES$
+      Library is hbnumpy.
+   $SEEALSO$
+      nd_Where(), nd_Compress(), nd_IsClose()
+   $END$
+ */
+
+/* $DOC$
+   $NAME$
+      nd_LT()
+   $CATEGORY$
+      hbnumpy
+   $SUBCATEGORY$
+      Element-wise arithmetic
+   $ONELINER$
+      element-wise comparison <
+   $SYNTAX$
+      nd_LT( <xA>, <xB> ) --> pND
+   $ARGUMENTS$
+      <xA>, <xB>     ND arrays or numbers (broadcasting)
+   $RETURNS$
+      <pND>          1 where <xA> < <xB>, else 0
+   $DESCRIPTION$
+      Results can be used as masks for nd_Where(), nd_Compress() or summed
+      with nd_Sum() to count matching elements.
+   $EXAMPLES$
+      a := nd_FromArray( { 1, 2, 3 } )
+      ? nd_ToString( nd_LT( a, 2 ) )   // --> [1, 0, 0]
+   $STATUS$
+      Ready
+   $COMPLIANCE$
+      Harbour extension, NumPy equivalent: numpy.less().
+   $PLATFORMS$
+      All
+   $FILES$
+      Library is hbnumpy.
+   $SEEALSO$
+      nd_Where(), nd_Compress(), nd_IsClose()
+   $END$
+ */
+
+/* $DOC$
+   $NAME$
+      nd_LE()
+   $CATEGORY$
+      hbnumpy
+   $SUBCATEGORY$
+      Element-wise arithmetic
+   $ONELINER$
+      element-wise comparison <=
+   $SYNTAX$
+      nd_LE( <xA>, <xB> ) --> pND
+   $ARGUMENTS$
+      <xA>, <xB>     ND arrays or numbers (broadcasting)
+   $RETURNS$
+      <pND>          1 where <xA> <= <xB>, else 0
+   $DESCRIPTION$
+      Results can be used as masks for nd_Where(), nd_Compress() or summed
+      with nd_Sum() to count matching elements.
+   $EXAMPLES$
+      a := nd_FromArray( { 1, 2, 3 } )
+      ? nd_ToString( nd_LE( a, 2 ) )   // --> [1, 1, 0]
+   $STATUS$
+      Ready
+   $COMPLIANCE$
+      Harbour extension, NumPy equivalent: numpy.less_equal().
+   $PLATFORMS$
+      All
+   $FILES$
+      Library is hbnumpy.
+   $SEEALSO$
+      nd_Where(), nd_Compress(), nd_IsClose()
+   $END$
+ */
+
+/* $DOC$
+   $NAME$
+      nd_EQ()
+   $CATEGORY$
+      hbnumpy
+   $SUBCATEGORY$
+      Element-wise arithmetic
+   $ONELINER$
+      element-wise comparison ==
+   $SYNTAX$
+      nd_EQ( <xA>, <xB> ) --> pND
+   $ARGUMENTS$
+      <xA>, <xB>     ND arrays or numbers (broadcasting)
+   $RETURNS$
+      <pND>          1 where <xA> == <xB>, else 0
+   $DESCRIPTION$
+      Results can be used as masks for nd_Where(), nd_Compress() or summed
+      with nd_Sum() to count matching elements.
+   $EXAMPLES$
+      a := nd_FromArray( { 1, 2, 3 } )
+      ? nd_ToString( nd_EQ( a, 2 ) )   // --> [0, 1, 0]
+   $STATUS$
+      Ready
+   $COMPLIANCE$
+      Harbour extension, NumPy equivalent: numpy.equal().
+   $PLATFORMS$
+      All
+   $FILES$
+      Library is hbnumpy.
+   $SEEALSO$
+      nd_Where(), nd_Compress(), nd_IsClose()
+   $END$
+ */
+
+/* $DOC$
+   $NAME$
+      nd_NE()
+   $CATEGORY$
+      hbnumpy
+   $SUBCATEGORY$
+      Element-wise arithmetic
+   $ONELINER$
+      element-wise comparison !=
+   $SYNTAX$
+      nd_NE( <xA>, <xB> ) --> pND
+   $ARGUMENTS$
+      <xA>, <xB>     ND arrays or numbers (broadcasting)
+   $RETURNS$
+      <pND>          1 where <xA> != <xB>, else 0
+   $DESCRIPTION$
+      Results can be used as masks for nd_Where(), nd_Compress() or summed
+      with nd_Sum() to count matching elements.
+   $EXAMPLES$
+      a := nd_FromArray( { 1, 2, 3 } )
+      ? nd_ToString( nd_NE( a, 2 ) )   // --> [1, 0, 1]
+   $STATUS$
+      Ready
+   $COMPLIANCE$
+      Harbour extension, NumPy equivalent: numpy.not_equal().
+   $PLATFORMS$
+      All
+   $FILES$
+      Library is hbnumpy.
+   $SEEALSO$
+      nd_Where(), nd_Compress(), nd_IsClose()
+   $END$
+ */
+
+/* $DOC$
+   $NAME$
+      nd_Round()
+   $CATEGORY$
+      hbnumpy
+   $SUBCATEGORY$
+      Element-wise arithmetic
+   $ONELINER$
+      round to given decimals
+   $SYNTAX$
+      nd_Round( <pND> [, <nDecimals>=0] ) --> pND
+   $ARGUMENTS$
+      <pND>          ND array (pointer returned by nd_*() functions) or TNDArray object
+      <nDecimals>    number of decimals
+   $RETURNS$
+      <pND>          rounded copy
+   $DESCRIPTION$
+      Halves are rounded away from zero like Round().
+   $EXAMPLES$
+      ? nd_ToString( nd_Round( nd_FromArray( { 2.5, -2.5, 1.234 } ) ) )   // --> [3, -3, 1]
+      ? nd_ToString( nd_Round( nd_FromArray( { 1.234 } ), 2 ) )   // --> [1.23]
+   $STATUS$
+      Ready
+   $COMPLIANCE$
+      Harbour extension, NumPy equivalent: numpy.round().
+      NumPy round() rounds halves to even: 2.5 gives 2.
+   $PLATFORMS$
+      All
+   $FILES$
+      Library is hbnumpy.
+   $SEEALSO$
+      nd_Floor(), nd_Ceil()
+   $END$
+ */
+
+/* $DOC$
+   $NAME$
+      nd_Clip()
+   $CATEGORY$
+      hbnumpy
+   $SUBCATEGORY$
+      Element-wise arithmetic
+   $ONELINER$
+      limit values to a range
+   $SYNTAX$
+      nd_Clip( <pND>, <nMin>, <nMax> ) --> pND
+   $ARGUMENTS$
+      <pND>          ND array (pointer returned by nd_*() functions) or TNDArray object
+      <nMin>, <nMax> limits
+   $RETURNS$
+      <pND>          copy with values below <nMin> set to <nMin>, above <nMax> to <nMax>
+   $DESCRIPTION$
+      Limit values to a range.
+   $EXAMPLES$
+      ? nd_ToString( nd_Clip( nd_FromArray( { -5, 3, 50 } ), 0, 10 ) )   // --> [0, 3, 10]
+   $STATUS$
+      Ready
+   $COMPLIANCE$
+      Harbour extension, NumPy equivalent: numpy.clip().
+   $PLATFORMS$
+      All
+   $FILES$
+      Library is hbnumpy.
+   $END$
+ */
+
+/* $DOC$
+   $NAME$
+      nd_IsClose()
+   $CATEGORY$
+      hbnumpy
+   $SUBCATEGORY$
+      Element-wise arithmetic
+   $ONELINER$
+      element-wise approximate equality
+   $SYNTAX$
+      nd_IsClose( <xA>, <xB> [, <nRTol>=1e-5] [, <nATol>=1e-8] ) --> pND
+   $ARGUMENTS$
+      <xA>, <xB>       ND arrays of the same shape, or ND array and number
+      <nRTol>, <nATol> relative and absolute tolerance
+   $RETURNS$
+      <pND>          1 where |a - b| <= atol + rtol * |b|, else 0
+   $DESCRIPTION$
+      NaN is never close to anything.
+   $EXAMPLES$
+      ? nd_ToString( nd_IsClose( nd_FromArray( { 0.1 + 0.2, 1 } ), 0.3 ) )   // --> [1, 0]
+   $STATUS$
+      Ready
+   $COMPLIANCE$
+      Harbour extension, NumPy equivalent: numpy.isclose().
+   $PLATFORMS$
+      All
+   $FILES$
+      Library is hbnumpy.
+   $SEEALSO$
+      nd_AllClose(), nd_ArrayEqual()
+   $END$
+ */
+
+/* $DOC$
+   $NAME$
+      nd_AllClose()
+   $CATEGORY$
+      hbnumpy
+   $SUBCATEGORY$
+      Element-wise arithmetic
+   $ONELINER$
+      check that two arrays are approximately equal
+   $SYNTAX$
+      nd_AllClose( <xA>, <xB> [, <nRTol>=1e-5] [, <nATol>=1e-8] ) --> lClose
+   $ARGUMENTS$
+      <xA>, <xB>       ND arrays or ND array and number
+      <nRTol>, <nATol> relative and absolute tolerance
+   $RETURNS$
+      <lClose>       .T. when all elements are close, .F. also for different shapes
+   $DESCRIPTION$
+      Use it to compare results of floating point calculations.
+   $EXAMPLES$
+      m := nd_FromArray( { { 4, 7 }, { 2, 6 } } )
+      ? nd_AllClose( nd_MatMul( m, nd_Inv( m ) ), nd_Eye( 2 ) )   // --> .T.
+   $STATUS$
+      Ready
+   $COMPLIANCE$
+      Harbour extension, NumPy equivalent: numpy.allclose().
+   $PLATFORMS$
+      All
+   $FILES$
+      Library is hbnumpy.
+   $SEEALSO$
+      nd_IsClose(), nd_ArrayEqual()
+   $END$
+ */
+
+/* $DOC$
+   $NAME$
+      nd_ArrayEqual()
+   $CATEGORY$
+      hbnumpy
+   $SUBCATEGORY$
+      Element-wise arithmetic
+   $ONELINER$
+      check that two arrays are exactly equal
+   $SYNTAX$
+      nd_ArrayEqual( <pA>, <pB> ) --> lEqual
+   $ARGUMENTS$
+      <pA>, <pB>     ND arrays
+   $RETURNS$
+      <lEqual>       .T. when shapes are equal and all elements are equal
+   $DESCRIPTION$
+      NaN is not equal to NaN.
+   $EXAMPLES$
+      ? nd_ArrayEqual( nd_Range( 1, 3 ), nd_FromArray( { 1, 2, 3 } ) )   // --> .T.
+      ? nd_ArrayEqual( nd_Zeros( 2 ), nd_Zeros( { 2, 1 } ) )   // --> .F.
+   $STATUS$
+      Ready
+   $COMPLIANCE$
+      Harbour extension, NumPy equivalent: numpy.array_equal().
+   $PLATFORMS$
+      All
+   $FILES$
+      Library is hbnumpy.
+   $SEEALSO$
+      nd_AllClose()
+   $END$
+ */

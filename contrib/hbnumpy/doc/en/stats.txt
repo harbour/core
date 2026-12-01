@@ -1,0 +1,918 @@
+/* $DOC$
+   $NAME$
+      nd_Sort()
+   $CATEGORY$
+      hbnumpy
+   $SUBCATEGORY$
+      Sorting and statistics
+   $ONELINER$
+      sorted copy
+   $SYNTAX$
+      nd_Sort( <pND> [, <nAxis>=-1] ) --> pND
+   $ARGUMENTS$
+      <pND>          ND array (pointer returned by nd_*() functions) or TNDArray object
+      <nAxis>        axis to sort along, default last axis (rows of matrix)
+   $RETURNS$
+      <pND>          sorted copy, NaN values last
+   $DESCRIPTION$
+      Introsort, O(n log n) also for worst case data.
+   $EXAMPLES$
+      ? nd_ToString( nd_Sort( nd_FromArray( { 3, 1, 2 } ) ) )   // --> [1, 2, 3]
+      m := nd_FromArray( { { 1, 5, 3 }, { 4, 2, 6 } } )
+      ? nd_ToString( nd_Sort( m ) )   // --> [[1, 3, 5], [2, 4, 6]]
+      ? nd_ToString( nd_Sort( m, 1 ) )   // --> [[1, 2, 3], [4, 5, 6]]
+   $STATUS$
+      Ready
+   $COMPLIANCE$
+      Harbour extension, NumPy equivalent: numpy.sort().
+   $PLATFORMS$
+      All
+   $FILES$
+      Library is hbnumpy.
+   $SEEALSO$
+      nd_ArgSort(), nd_Unique()
+   $END$
+ */
+
+/* $DOC$
+   $NAME$
+      nd_ArgSort()
+   $CATEGORY$
+      hbnumpy
+   $SUBCATEGORY$
+      Sorting and statistics
+   $ONELINER$
+      positions which sort the array
+   $SYNTAX$
+      nd_ArgSort( <pND> [, <nAxis>=-1] ) --> pND
+   $ARGUMENTS$
+      <pND>          ND array (pointer returned by nd_*() functions) or TNDArray object
+      <nAxis>        axis, default last
+   $RETURNS$
+      <pND>          1-based positions
+   $DESCRIPTION$
+      Stable: equal values keep their order. NaN values last.
+   $EXAMPLES$
+      x := nd_FromArray( { 30, 10, 20 } )
+      ? nd_ToString( nd_ArgSort( x ) )   // --> [2, 3, 1]
+      ? nd_ToString( nd_Take( x, nd_ArgSort( x ) ) )   // --> [10, 20, 30]
+   $STATUS$
+      Ready
+   $COMPLIANCE$
+      Harbour extension, NumPy equivalent: numpy.argsort().
+   $PLATFORMS$
+      All
+   $FILES$
+      Library is hbnumpy.
+   $SEEALSO$
+      nd_Sort(), nd_Take()
+   $END$
+ */
+
+/* $DOC$
+   $NAME$
+      nd_SearchSorted()
+   $CATEGORY$
+      hbnumpy
+   $SUBCATEGORY$
+      Sorting and statistics
+   $ONELINER$
+      insert positions in sorted array
+   $SYNTAX$
+      nd_SearchSorted( <pSorted>, <nValue>|<pValues> [, <cSide>="left"] ) --> nPos | pND
+   $ARGUMENTS$
+      <pSorted>          sorted 1D array
+      <nValue>|<pValues> value(s) to find
+      <cSide>            "left" - position before equal values, "right" - after them
+   $RETURNS$
+      <nPos>         1-based position where value should be inserted to keep order
+   $DESCRIPTION$
+      Insert positions in sorted array.
+   $EXAMPLES$
+      s := nd_FromArray( { 1, 2, 2, 3 } )
+      ? nd_SearchSorted( s, 2 )   // --> 2
+      ? nd_SearchSorted( s, 2, "right" )   // --> 4
+   $STATUS$
+      Ready
+   $COMPLIANCE$
+      Harbour extension, NumPy equivalent: numpy.searchsorted().
+   $PLATFORMS$
+      All
+   $FILES$
+      Library is hbnumpy.
+   $SEEALSO$
+      nd_Digitize()
+   $END$
+ */
+
+/* $DOC$
+   $NAME$
+      nd_Unique()
+   $CATEGORY$
+      hbnumpy
+   $SUBCATEGORY$
+      Sorting and statistics
+   $ONELINER$
+      sorted unique values
+   $SYNTAX$
+      nd_Unique( <pND> [, <lCounts>=.F.] ) --> pUnique | { pUnique, pCounts }
+   $ARGUMENTS$
+      <pND>          ND array (pointer returned by nd_*() functions) or TNDArray object
+      <lCounts>      also return number of occurrences
+   $RETURNS$
+      <pUnique>      sorted 1D array of distinct values
+   $DESCRIPTION$
+      Sorted unique values.
+   $EXAMPLES$
+      x := nd_FromArray( { 3, 1, 3, 2, 3 } )
+      ? nd_ToString( nd_Unique( x ) )   // --> [1, 2, 3]
+      ? nd_ToString( nd_Unique( x, .T. )[ 2 ] )   // --> [1, 1, 3]
+   $STATUS$
+      Ready
+   $COMPLIANCE$
+      Harbour extension, NumPy equivalent: numpy.unique().
+   $PLATFORMS$
+      All
+   $FILES$
+      Library is hbnumpy.
+   $SEEALSO$
+      nd_Bincount()
+   $END$
+ */
+
+/* $DOC$
+   $NAME$
+      nd_CumSum()
+   $CATEGORY$
+      hbnumpy
+   $SUBCATEGORY$
+      Sorting and statistics
+   $ONELINER$
+      cumulative sum
+   $SYNTAX$
+      nd_CumSum( <pND> [, <nAxis>] ) --> pND
+   $ARGUMENTS$
+      <pND>          ND array (pointer returned by nd_*() functions) or TNDArray object
+      <nAxis>        axis, without it the flattened array is used
+   $RETURNS$
+      <pND>          running sum
+   $DESCRIPTION$
+      Cumulative sum.
+   $EXAMPLES$
+      ? nd_ToString( nd_CumSum( nd_FromArray( { 1, 2, 3, 4 } ) ) )   // --> [1, 3, 6, 10]
+   $STATUS$
+      Ready
+   $COMPLIANCE$
+      Harbour extension, NumPy equivalent: numpy.cumsum().
+   $PLATFORMS$
+      All
+   $FILES$
+      Library is hbnumpy.
+   $SEEALSO$
+      nd_NanCumSum(), nd_Diff()
+   $END$
+ */
+
+/* $DOC$
+   $NAME$
+      nd_NanCumSum()
+   $CATEGORY$
+      hbnumpy
+   $SUBCATEGORY$
+      Sorting and statistics
+   $ONELINER$
+      cumulative sum ignoring NaN
+   $SYNTAX$
+      nd_NanCumSum( <pND> [, <nAxis>] ) --> pND
+   $ARGUMENTS$
+      <pND>          ND array (pointer returned by nd_*() functions) or TNDArray object
+      <nAxis>        axis, without it the flattened array is used
+   $RETURNS$
+      <pND>          NaN treated as 0
+   $DESCRIPTION$
+      Cumulative sum ignoring NaN.
+   $EXAMPLES$
+      x := nd_Div( nd_FromArray( { 1, 0, 3 } ), nd_FromArray( { 1, 0, 1 } ) )   // [1, nan, 3]
+      ? nd_ToString( nd_NanCumSum( x ) )   // --> [1, 1, 4]
+   $STATUS$
+      Ready
+   $COMPLIANCE$
+      Harbour extension, NumPy equivalent: numpy.nancumsum().
+   $PLATFORMS$
+      All
+   $FILES$
+      Library is hbnumpy.
+   $SEEALSO$
+      nd_CumSum()
+   $END$
+ */
+
+/* $DOC$
+   $NAME$
+      nd_CumProd()
+   $CATEGORY$
+      hbnumpy
+   $SUBCATEGORY$
+      Sorting and statistics
+   $ONELINER$
+      cumulative product
+   $SYNTAX$
+      nd_CumProd( <pND> [, <nAxis>] ) --> pND
+   $ARGUMENTS$
+      <pND>          ND array (pointer returned by nd_*() functions) or TNDArray object
+      <nAxis>        axis, without it the flattened array is used
+   $RETURNS$
+      <pND>          running product
+   $DESCRIPTION$
+      Cumulative product.
+   $EXAMPLES$
+      ? nd_ToString( nd_CumProd( nd_FromArray( { 1, 2, 3, 4 } ) ) )   // --> [1, 2, 6, 24]
+   $STATUS$
+      Ready
+   $COMPLIANCE$
+      Harbour extension, NumPy equivalent: numpy.cumprod().
+   $PLATFORMS$
+      All
+   $FILES$
+      Library is hbnumpy.
+   $SEEALSO$
+      nd_NanCumProd(), nd_Diff()
+   $END$
+ */
+
+/* $DOC$
+   $NAME$
+      nd_NanCumProd()
+   $CATEGORY$
+      hbnumpy
+   $SUBCATEGORY$
+      Sorting and statistics
+   $ONELINER$
+      cumulative product ignoring NaN
+   $SYNTAX$
+      nd_NanCumProd( <pND> [, <nAxis>] ) --> pND
+   $ARGUMENTS$
+      <pND>          ND array (pointer returned by nd_*() functions) or TNDArray object
+      <nAxis>        axis, without it the flattened array is used
+   $RETURNS$
+      <pND>          NaN treated as 1
+   $DESCRIPTION$
+      Cumulative product ignoring NaN.
+   $EXAMPLES$
+      x := nd_Div( nd_FromArray( { 1, 0, 3 } ), nd_FromArray( { 1, 0, 1 } ) )   // [1, nan, 3]
+      ? nd_ToString( nd_NanCumProd( x ) )   // --> [1, 1, 3]
+   $STATUS$
+      Ready
+   $COMPLIANCE$
+      Harbour extension, NumPy equivalent: numpy.nancumprod().
+   $PLATFORMS$
+      All
+   $FILES$
+      Library is hbnumpy.
+   $SEEALSO$
+      nd_CumProd()
+   $END$
+ */
+
+/* $DOC$
+   $NAME$
+      nd_Diff()
+   $CATEGORY$
+      hbnumpy
+   $SUBCATEGORY$
+      Sorting and statistics
+   $ONELINER$
+      differences of neighbours
+   $SYNTAX$
+      nd_Diff( <pND> [, <nTimes>=1] [, <nAxis>=-1] ) --> pND
+   $ARGUMENTS$
+      <pND>          ND array (pointer returned by nd_*() functions) or TNDArray object
+      <nTimes>       how many times to apply
+      <nAxis>        axis, default last
+   $RETURNS$
+      <pND>          a[i+1] - a[i], axis is shorter by <nTimes>
+   $DESCRIPTION$
+      Differences of neighbours.
+   $EXAMPLES$
+      x := nd_FromArray( { 1, 4, 9, 16 } )
+      ? nd_ToString( nd_Diff( x ) )   // --> [3, 5, 7]
+      ? nd_ToString( nd_Diff( x, 2 ) )   // --> [2, 2]
+   $STATUS$
+      Ready
+   $COMPLIANCE$
+      Harbour extension, NumPy equivalent: numpy.diff().
+   $PLATFORMS$
+      All
+   $FILES$
+      Library is hbnumpy.
+   $SEEALSO$
+      nd_CumSum()
+   $END$
+ */
+
+/* $DOC$
+   $NAME$
+      nd_Median()
+   $CATEGORY$
+      hbnumpy
+   $SUBCATEGORY$
+      Sorting and statistics
+   $ONELINER$
+      median
+   $SYNTAX$
+      nd_Median( <pND> [, <nAxis>] ) --> nMedian | pND
+   $ARGUMENTS$
+      <pND>          ND array (pointer returned by nd_*() functions) or TNDArray object
+      <nAxis>        optional 1-based axis, negative counts from the end;
+                     without it the whole array is used
+   $RETURNS$
+      <nMedian>      middle value (mean of two middle values for even count)
+   $DESCRIPTION$
+      Linear interpolation between neighbouring values (NumPy default).
+      Without axis the whole array is used. Result is NaN when data contains
+      NaN (use nd_Nan* variant to ignore them). Uses selection, faster than
+      full sorting.
+   $EXAMPLES$
+      ? nd_Median( nd_FromArray( { 3, 1, 4, 1, 5 } ) )   // --> 3
+      ? nd_Median( nd_Range( 1, 4 ) )   // --> 2.5
+   $STATUS$
+      Ready
+   $COMPLIANCE$
+      Harbour extension, NumPy equivalent: numpy.median().
+   $PLATFORMS$
+      All
+   $FILES$
+      Library is hbnumpy.
+   $SEEALSO$
+      nd_Percentile(), nd_NanMedian()
+   $END$
+ */
+
+/* $DOC$
+   $NAME$
+      nd_Percentile()
+   $CATEGORY$
+      hbnumpy
+   $SUBCATEGORY$
+      Sorting and statistics
+   $ONELINER$
+      percentiles
+   $SYNTAX$
+      nd_Percentile( <pND>, <xQ> [, <nAxis>] ) --> nValue | pND
+   $ARGUMENTS$
+      <pND>          ND array (pointer returned by nd_*() functions) or TNDArray object
+      <xQ>           percentile 0..100, or array / ND array of them
+      <nAxis>        optional 1-based axis, negative counts from the end;
+                     without it the whole array is used
+   $RETURNS$
+      <nValue> | <pND>
+         number for single q without axis, otherwise ND array (with
+         axis and several q a leading axis is added)
+   $DESCRIPTION$
+      Linear interpolation between neighbouring values (NumPy default).
+      Without axis the whole array is used. Result is NaN when data contains
+      NaN (use nd_Nan* variant to ignore them). Uses selection, faster than
+      full sorting.
+   $EXAMPLES$
+      t := nd_Range( 1, 10 )
+      ? nd_Percentile( t, 25 )   // --> 3.25
+      ? nd_ToString( nd_Percentile( t, { 25, 50, 75 } ) )   // --> [3.25, 5.5, 7.75]
+   $STATUS$
+      Ready
+   $COMPLIANCE$
+      Harbour extension, NumPy equivalent: numpy.percentile().
+   $PLATFORMS$
+      All
+   $FILES$
+      Library is hbnumpy.
+   $SEEALSO$
+      nd_Quantile(), nd_Median(), nd_NanPercentile()
+   $END$
+ */
+
+/* $DOC$
+   $NAME$
+      nd_Quantile()
+   $CATEGORY$
+      hbnumpy
+   $SUBCATEGORY$
+      Sorting and statistics
+   $ONELINER$
+      quantiles
+   $SYNTAX$
+      nd_Quantile( <pND>, <xQ> [, <nAxis>] ) --> nValue | pND
+   $ARGUMENTS$
+      <pND>          ND array (pointer returned by nd_*() functions) or TNDArray object
+      <xQ>           quantile 0..1, or array / ND array of them
+      <nAxis>        optional 1-based axis, negative counts from the end;
+                     without it the whole array is used
+   $RETURNS$
+      <nValue> | <pND>
+         as nd_Percentile()
+   $DESCRIPTION$
+      Same as nd_Percentile() with q / 100.
+   $EXAMPLES$
+      ? nd_Quantile( nd_Range( 1, 10 ), 0.5 )   // --> 5.5
+   $STATUS$
+      Ready
+   $COMPLIANCE$
+      Harbour extension, NumPy equivalent: numpy.quantile().
+   $PLATFORMS$
+      All
+   $FILES$
+      Library is hbnumpy.
+   $SEEALSO$
+      nd_Percentile()
+   $END$
+ */
+
+/* $DOC$
+   $NAME$
+      nd_NanMedian()
+   $CATEGORY$
+      hbnumpy
+   $SUBCATEGORY$
+      Sorting and statistics
+   $ONELINER$
+      nd_Median() ignoring NaN values
+   $SYNTAX$
+      nd_NanMedian( <pND> [, <nAxis>] ) --> xResult
+   $ARGUMENTS$
+      <pND>          ND array (pointer returned by nd_*() functions) or TNDArray object
+      <nAxis>        optional 1-based axis, negative counts from the end;
+                     without it the whole array is used
+   $RETURNS$
+      <xResult>      as nd_Median()
+   $DESCRIPTION$
+      Nd_Median() ignoring NaN values.
+   $EXAMPLES$
+      x := nd_Div( nd_FromArray( { 1, 0, 3 } ), nd_FromArray( { 1, 0, 1 } ) )   // [1, nan, 3]
+      ? nd_NanMedian( x )   // --> 2
+   $STATUS$
+      Ready
+   $COMPLIANCE$
+      Harbour extension, NumPy equivalent: numpy.nanmedian().
+   $PLATFORMS$
+      All
+   $FILES$
+      Library is hbnumpy.
+   $SEEALSO$
+      nd_Median()
+   $END$
+ */
+
+/* $DOC$
+   $NAME$
+      nd_NanPercentile()
+   $CATEGORY$
+      hbnumpy
+   $SUBCATEGORY$
+      Sorting and statistics
+   $ONELINER$
+      nd_Percentile() ignoring NaN values
+   $SYNTAX$
+      nd_NanPercentile( <pND>, <xQ> [, <nAxis>] ) --> xResult
+   $ARGUMENTS$
+      <pND>          ND array (pointer returned by nd_*() functions) or TNDArray object
+      <xQ>           as in nd_Percentile()
+      <nAxis>        optional 1-based axis, negative counts from the end;
+                     without it the whole array is used
+   $RETURNS$
+      <xResult>      as nd_Percentile()
+   $DESCRIPTION$
+      Nd_Percentile() ignoring NaN values.
+   $EXAMPLES$
+      x := nd_Div( nd_FromArray( { 1, 0, 3 } ), nd_FromArray( { 1, 0, 1 } ) )   // [1, nan, 3]
+      ? nd_NanPercentile( x, 50 )   // --> 2
+   $STATUS$
+      Ready
+   $COMPLIANCE$
+      Harbour extension, NumPy equivalent: numpy.nanpercentile().
+   $PLATFORMS$
+      All
+   $FILES$
+      Library is hbnumpy.
+   $SEEALSO$
+      nd_Percentile()
+   $END$
+ */
+
+/* $DOC$
+   $NAME$
+      nd_NanQuantile()
+   $CATEGORY$
+      hbnumpy
+   $SUBCATEGORY$
+      Sorting and statistics
+   $ONELINER$
+      nd_Quantile() ignoring NaN values
+   $SYNTAX$
+      nd_NanQuantile( <pND>, <xQ> [, <nAxis>] ) --> xResult
+   $ARGUMENTS$
+      <pND>          ND array (pointer returned by nd_*() functions) or TNDArray object
+      <xQ>           as in nd_Quantile()
+      <nAxis>        optional 1-based axis, negative counts from the end;
+                     without it the whole array is used
+   $RETURNS$
+      <xResult>      as nd_Quantile()
+   $DESCRIPTION$
+      Nd_Quantile() ignoring NaN values.
+   $EXAMPLES$
+      x := nd_Div( nd_FromArray( { 1, 0, 3 } ), nd_FromArray( { 1, 0, 1 } ) )   // [1, nan, 3]
+      ? nd_NanQuantile( x, 1 )   // --> 3
+   $STATUS$
+      Ready
+   $COMPLIANCE$
+      Harbour extension, NumPy equivalent: numpy.nanquantile().
+   $PLATFORMS$
+      All
+   $FILES$
+      Library is hbnumpy.
+   $SEEALSO$
+      nd_Quantile()
+   $END$
+ */
+
+/* $DOC$
+   $NAME$
+      nd_Ptp()
+   $CATEGORY$
+      hbnumpy
+   $SUBCATEGORY$
+      Sorting and statistics
+   $ONELINER$
+      range (max - min)
+   $SYNTAX$
+      nd_Ptp( <pND> [, <nAxis>] ) --> nRange | pND
+   $ARGUMENTS$
+      <pND>          ND array (pointer returned by nd_*() functions) or TNDArray object
+      <nAxis>        optional 1-based axis, negative counts from the end;
+                     without it the whole array is used
+   $RETURNS$
+      <nRange>       largest minus smallest value ("peak to peak")
+   $DESCRIPTION$
+      Range (max - min).
+   $EXAMPLES$
+      ? nd_Ptp( nd_FromArray( { 3, 1, 4 } ) )   // --> 3
+   $STATUS$
+      Ready
+   $COMPLIANCE$
+      Harbour extension, NumPy equivalent: numpy.ptp().
+   $PLATFORMS$
+      All
+   $FILES$
+      Library is hbnumpy.
+   $SEEALSO$
+      nd_Min(), nd_Max()
+   $END$
+ */
+
+/* $DOC$
+   $NAME$
+      nd_Histogram()
+   $CATEGORY$
+      hbnumpy
+   $SUBCATEGORY$
+      Sorting and statistics
+   $ONELINER$
+      histogram
+   $SYNTAX$
+      nd_Histogram( <pND> [, <nBins>=10|<pEdges>] [, { <nMin>, <nMax> }] ) --> { pCounts, pEdges }
+   $ARGUMENTS$
+      <pND>              ND array (pointer returned by nd_*() functions) or TNDArray object
+      <nBins>|<pEdges>   number of equal bins or increasing bin edges
+      { <nMin>, <nMax> } range, default min and max of data
+   $RETURNS$
+      { <pCounts>, <pEdges> }
+         counts in bins [e1,e2), [e2,e3) ... last bin includes
+         right edge, and the bin edges
+   $DESCRIPTION$
+      Values outside the range and NaN are ignored.
+   $EXAMPLES$
+      r := nd_Histogram( nd_FromArray( { 1, 2, 2, 3, 3, 3, 4 } ), 3 )
+      ? nd_ToString( r[ 1 ] )   // --> [1, 2, 4]
+      ? nd_ToString( r[ 2 ] )   // --> [1, 2, 3, 4]
+   $STATUS$
+      Ready
+   $COMPLIANCE$
+      Harbour extension, NumPy equivalent: numpy.histogram().
+   $PLATFORMS$
+      All
+   $FILES$
+      Library is hbnumpy.
+   $SEEALSO$
+      nd_Digitize(), nd_Bincount()
+   $END$
+ */
+
+/* $DOC$
+   $NAME$
+      nd_Digitize()
+   $CATEGORY$
+      hbnumpy
+   $SUBCATEGORY$
+      Sorting and statistics
+   $ONELINER$
+      bin number of each value
+   $SYNTAX$
+      nd_Digitize( <pND>, <pEdges> ) --> pND
+   $ARGUMENTS$
+      <pND>          ND array (pointer returned by nd_*() functions) or TNDArray object
+      <pEdges>       increasing 1D array of bin edges
+   $RETURNS$
+      <pND>          i such that edges[i-1] <= x < edges[i]: 1 below first edge,
+                     len(edges)+1 at or above the last
+   $DESCRIPTION$
+      NumPy digitize() shifted to 1-based numbers.
+   $EXAMPLES$
+      ? nd_ToString( nd_Digitize( nd_FromArray( { 0.5, 1, 2.5, 4 } ), nd_FromArray( { 1, 2, 3 } ) ) )   // --> [1, 2, 3, 4]
+   $STATUS$
+      Ready
+   $COMPLIANCE$
+      Harbour extension, NumPy equivalent: numpy.digitize().
+   $PLATFORMS$
+      All
+   $FILES$
+      Library is hbnumpy.
+   $SEEALSO$
+      nd_Histogram(), nd_SearchSorted()
+   $END$
+ */
+
+/* $DOC$
+   $NAME$
+      nd_Bincount()
+   $CATEGORY$
+      hbnumpy
+   $SUBCATEGORY$
+      Sorting and statistics
+   $ONELINER$
+      count of each non-negative integer
+   $SYNTAX$
+      nd_Bincount( <pND> [, <nMinLength>] ) --> pND
+   $ARGUMENTS$
+      <pND>          non-negative integer values
+      <nMinLength>   minimum length of result
+   $RETURNS$
+      <pND>          result[v+1] = how many times value v occurs
+   $DESCRIPTION$
+      Count of each non-negative integer.
+   $EXAMPLES$
+      ? nd_ToString( nd_Bincount( nd_FromArray( { 0, 1, 1, 3 } ) ) )   // --> [1, 2, 0, 1]
+   $STATUS$
+      Ready
+   $COMPLIANCE$
+      Harbour extension, NumPy equivalent: numpy.bincount().
+   $PLATFORMS$
+      All
+   $FILES$
+      Library is hbnumpy.
+   $SEEALSO$
+      nd_Unique()
+   $END$
+ */
+
+/* $DOC$
+   $NAME$
+      nd_Cov()
+   $CATEGORY$
+      hbnumpy
+   $SUBCATEGORY$
+      Sorting and statistics
+   $ONELINER$
+      covariance
+   $SYNTAX$
+      nd_Cov( <pX> [, <pY>] [, <nDDof>=1] ) --> pCov | nVariance
+   $ARGUMENTS$
+      <pX>           1D array (one variable) or matrix with variables in rows and
+                     observations in columns
+      <pY>           additional variables
+      <nDDof>        delta degrees of freedom, default 1 (sample)
+   $RETURNS$
+      <pCov>         covariance matrix, number for single variable
+   $DESCRIPTION$
+      Covariance.
+   $EXAMPLES$
+      x := nd_FromArray( { 1, 2, 3, 4 } )
+      ? Round( nd_Cov( x ), 6 )   // --> 1.666667
+      ? nd_AllClose( nd_Cov( x, nd_Mul( x, 2 ) ), nd_Mul( nd_FromArray( { { 1, 2 }, { 2, 4 } } ), 5 / 3 ) )   // --> .T.
+   $STATUS$
+      Ready
+   $COMPLIANCE$
+      Harbour extension, NumPy equivalent: numpy.cov().
+   $PLATFORMS$
+      All
+   $FILES$
+      Library is hbnumpy.
+   $SEEALSO$
+      nd_Corrcoef(), nd_Var()
+   $END$
+ */
+
+/* $DOC$
+   $NAME$
+      nd_Corrcoef()
+   $CATEGORY$
+      hbnumpy
+   $SUBCATEGORY$
+      Sorting and statistics
+   $ONELINER$
+      correlation coefficients
+   $SYNTAX$
+      nd_Corrcoef( <pX> [, <pY>] ) --> pCorr
+   $ARGUMENTS$
+      <pX>           variables in rows (as nd_Cov())
+      <pY>           additional variables
+   $RETURNS$
+      <pCorr>        Pearson correlation coefficients -1..1
+   $DESCRIPTION$
+      Correlation coefficients.
+   $EXAMPLES$
+      x := nd_FromArray( { 1, 2, 3, 4 } )
+      ? nd_ToString( nd_Corrcoef( x, nd_FromArray( { 4, 3, 2, 1 } ) ) )   // --> [[1, -1], [-1, 1]]
+   $STATUS$
+      Ready
+   $COMPLIANCE$
+      Harbour extension, NumPy equivalent: numpy.corrcoef().
+   $PLATFORMS$
+      All
+   $FILES$
+      Library is hbnumpy.
+   $SEEALSO$
+      nd_Cov()
+   $END$
+ */
+
+/* $DOC$
+   $NAME$
+      nd_Average()
+   $CATEGORY$
+      hbnumpy
+   $SUBCATEGORY$
+      Sorting and statistics
+   $ONELINER$
+      weighted average
+   $SYNTAX$
+      nd_Average( <pND> [, <pWeights>] [, <nAxis>] ) --> nAvg | pND
+   $ARGUMENTS$
+      <pND>          ND array (pointer returned by nd_*() functions) or TNDArray object
+      <pWeights>     weights, size of the array or of the axis
+      <nAxis>        optional 1-based axis, negative counts from the end;
+                     without it the whole array is used
+   $RETURNS$
+      <nAvg>         weighted average, without weights same as nd_Mean()
+   $DESCRIPTION$
+      Weighted average.
+   $EXAMPLES$
+      ? nd_Average( nd_FromArray( { 1, 2, 3 } ), nd_FromArray( { 3, 1, 0 } ) )   // --> 1.25
+   $STATUS$
+      Ready
+   $COMPLIANCE$
+      Harbour extension, NumPy equivalent: numpy.average().
+   $PLATFORMS$
+      All
+   $FILES$
+      Library is hbnumpy.
+   $SEEALSO$
+      nd_Mean()
+   $END$
+ */
+
+/* $DOC$
+   $NAME$
+      nd_IsNaN()
+   $CATEGORY$
+      hbnumpy
+   $SUBCATEGORY$
+      Sorting and statistics
+   $ONELINER$
+      test for NaN
+   $SYNTAX$
+      nd_IsNaN( <pND>|<nValue> ) --> pND | lResult
+   $ARGUMENTS$
+      <pND>|<nValue> ND array or number
+   $RETURNS$
+      <pND> | <lResult>
+         1/0 for each element, logical for number
+   $DESCRIPTION$
+      Test for NaN.
+   $EXAMPLES$
+      x := nd_Div( nd_FromArray( { 1, 1, 0 } ), nd_FromArray( { 1, 0, 0 } ) )   // [1, inf, nan]
+      ? nd_ToString( nd_IsNaN( x ) )   // --> [0, 0, 1]
+      ? nd_IsNaN( 5 )   // --> .F.
+   $STATUS$
+      Ready
+   $COMPLIANCE$
+      Harbour extension, NumPy equivalent: numpy.isnan().
+   $PLATFORMS$
+      All
+   $FILES$
+      Library is hbnumpy.
+   $SEEALSO$
+      nd_NanToNum(), nd_IsInf()
+   $END$
+ */
+
+/* $DOC$
+   $NAME$
+      nd_IsInf()
+   $CATEGORY$
+      hbnumpy
+   $SUBCATEGORY$
+      Sorting and statistics
+   $ONELINER$
+      test for infinity
+   $SYNTAX$
+      nd_IsInf( <pND>|<nValue> ) --> pND | lResult
+   $ARGUMENTS$
+      <pND>|<nValue> ND array or number
+   $RETURNS$
+      <pND> | <lResult>
+         1/0 for each element, logical for number
+   $DESCRIPTION$
+      Test for infinity.
+   $EXAMPLES$
+      x := nd_Div( nd_FromArray( { 1, 1, 0 } ), nd_FromArray( { 1, 0, 0 } ) )   // [1, inf, nan]
+      ? nd_ToString( nd_IsInf( x ) )   // --> [0, 1, 0]
+   $STATUS$
+      Ready
+   $COMPLIANCE$
+      Harbour extension, NumPy equivalent: numpy.isinf().
+   $PLATFORMS$
+      All
+   $FILES$
+      Library is hbnumpy.
+   $SEEALSO$
+      nd_NanToNum(), nd_IsNaN()
+   $END$
+ */
+
+/* $DOC$
+   $NAME$
+      nd_IsFinite()
+   $CATEGORY$
+      hbnumpy
+   $SUBCATEGORY$
+      Sorting and statistics
+   $ONELINER$
+      test for finite number
+   $SYNTAX$
+      nd_IsFinite( <pND>|<nValue> ) --> pND | lResult
+   $ARGUMENTS$
+      <pND>|<nValue> ND array or number
+   $RETURNS$
+      <pND> | <lResult>
+         1/0 for each element, logical for number
+   $DESCRIPTION$
+      Test for finite number.
+   $EXAMPLES$
+      x := nd_Div( nd_FromArray( { 1, 1, 0 } ), nd_FromArray( { 1, 0, 0 } ) )   // [1, inf, nan]
+      ? nd_ToString( nd_IsFinite( x ) )   // --> [1, 0, 0]
+   $STATUS$
+      Ready
+   $COMPLIANCE$
+      Harbour extension, NumPy equivalent: numpy.isfinite().
+   $PLATFORMS$
+      All
+   $FILES$
+      Library is hbnumpy.
+   $SEEALSO$
+      nd_NanToNum(), nd_IsNaN()
+   $END$
+ */
+
+/* $DOC$
+   $NAME$
+      nd_NanToNum()
+   $CATEGORY$
+      hbnumpy
+   $SUBCATEGORY$
+      Sorting and statistics
+   $ONELINER$
+      replace NaN and infinity by numbers
+   $SYNTAX$
+      nd_NanToNum( <pND> [, <nNan>=0] [, <nPosInf>] [, <nNegInf>] ) --> pND
+   $ARGUMENTS$
+      <pND>                ND array (pointer returned by nd_*() functions) or TNDArray object
+      <nNan>               value for NaN
+      <nPosInf>, <nNegInf> values for infinities, default largest
+                           positive and negative number
+   $RETURNS$
+      <pND>          copy without NaN and infinities
+   $DESCRIPTION$
+      Replace NaN and infinity by numbers.
+   $EXAMPLES$
+      x := nd_Div( nd_FromArray( { 1, 1, 0 } ), nd_FromArray( { 1, 0, 0 } ) )   // [1, inf, nan]
+      ? nd_ToString( nd_NanToNum( x, -1, 999 ) )   // --> [1, 999, -1]
+   $STATUS$
+      Ready
+   $COMPLIANCE$
+      Harbour extension, NumPy equivalent: numpy.nan_to_num().
+   $PLATFORMS$
+      All
+   $FILES$
+      Library is hbnumpy.
+   $SEEALSO$
+      nd_IsNaN()
+   $END$
+ */
