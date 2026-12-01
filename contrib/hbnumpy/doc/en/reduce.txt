@@ -1,0 +1,913 @@
+/* $DOC$
+   $NAME$
+      nd_Sum()
+   $CATEGORY$
+      hbnumpy
+   $SUBCATEGORY$
+      Reductions
+   $ONELINER$
+      sum of elements
+   $SYNTAX$
+      nd_Sum( <pND> [, <nAxis>] ) --> xResult
+   $ARGUMENTS$
+      <pND>          ND array (pointer returned by nd_*() functions) or TNDArray object
+      <nAxis>        optional 1-based axis, negative counts from the end;
+                     without it the whole array is used
+   $RETURNS$
+      <xResult>      number (logical for All/Any) or ND array when axis is given
+   $DESCRIPTION$
+      Without <nAxis> the whole array is reduced to one number. With axis
+      the result is array with that axis removed, e.g. for matrix nAxis 1
+      gives result for each column, nAxis 2 for each row.
+   $EXAMPLES$
+      m := nd_FromArray( { { 1, 2 }, { 3, 4 } } )
+      ? nd_Sum( m )   // --> 10
+      ? nd_ToString( nd_Sum( m, 1 ) )   // --> [4, 6]
+      ? nd_ToString( nd_Sum( m, 2 ) )   // --> [3, 7]
+   $STATUS$
+      Ready
+   $COMPLIANCE$
+      Harbour extension, NumPy equivalent: numpy.sum().
+   $PLATFORMS$
+      All
+   $FILES$
+      Library is hbnumpy.
+   $SEEALSO$
+      nd_NanSum()
+   $END$
+ */
+
+/* $DOC$
+   $NAME$
+      nd_Prod()
+   $CATEGORY$
+      hbnumpy
+   $SUBCATEGORY$
+      Reductions
+   $ONELINER$
+      product of elements
+   $SYNTAX$
+      nd_Prod( <pND> [, <nAxis>] ) --> xResult
+   $ARGUMENTS$
+      <pND>          ND array (pointer returned by nd_*() functions) or TNDArray object
+      <nAxis>        optional 1-based axis, negative counts from the end;
+                     without it the whole array is used
+   $RETURNS$
+      <xResult>      number (logical for All/Any) or ND array when axis is given
+   $DESCRIPTION$
+      Without <nAxis> the whole array is reduced to one number. With axis
+      the result is array with that axis removed, e.g. for matrix nAxis 1
+      gives result for each column, nAxis 2 for each row.
+   $EXAMPLES$
+      m := nd_FromArray( { { 1, 2 }, { 3, 4 } } )
+      ? nd_Prod( m )   // --> 24
+   $STATUS$
+      Ready
+   $COMPLIANCE$
+      Harbour extension, NumPy equivalent: numpy.prod().
+   $PLATFORMS$
+      All
+   $FILES$
+      Library is hbnumpy.
+   $SEEALSO$
+      nd_NanProd()
+   $END$
+ */
+
+/* $DOC$
+   $NAME$
+      nd_Mean()
+   $CATEGORY$
+      hbnumpy
+   $SUBCATEGORY$
+      Reductions
+   $ONELINER$
+      arithmetic mean
+   $SYNTAX$
+      nd_Mean( <pND> [, <nAxis>] ) --> xResult
+   $ARGUMENTS$
+      <pND>          ND array (pointer returned by nd_*() functions) or TNDArray object
+      <nAxis>        optional 1-based axis, negative counts from the end;
+                     without it the whole array is used
+   $RETURNS$
+      <xResult>      number (logical for All/Any) or ND array when axis is given
+   $DESCRIPTION$
+      Without <nAxis> the whole array is reduced to one number. With axis
+      the result is array with that axis removed, e.g. for matrix nAxis 1
+      gives result for each column, nAxis 2 for each row.
+   $EXAMPLES$
+      m := nd_FromArray( { { 1, 2 }, { 3, 4 } } )
+      ? nd_Mean( m )   // --> 2.5
+      ? nd_ToString( nd_Mean( m, 2 ) )   // --> [1.5, 3.5]
+   $STATUS$
+      Ready
+   $COMPLIANCE$
+      Harbour extension, NumPy equivalent: numpy.mean().
+   $PLATFORMS$
+      All
+   $FILES$
+      Library is hbnumpy.
+   $SEEALSO$
+      nd_NanMean()
+   $END$
+ */
+
+/* $DOC$
+   $NAME$
+      nd_Min()
+   $CATEGORY$
+      hbnumpy
+   $SUBCATEGORY$
+      Reductions
+   $ONELINER$
+      smallest element (NaN if any element is NaN)
+   $SYNTAX$
+      nd_Min( <pND> [, <nAxis>] ) --> xResult
+   $ARGUMENTS$
+      <pND>          ND array (pointer returned by nd_*() functions) or TNDArray object
+      <nAxis>        optional 1-based axis, negative counts from the end;
+                     without it the whole array is used
+   $RETURNS$
+      <xResult>      number (logical for All/Any) or ND array when axis is given
+   $DESCRIPTION$
+      Without <nAxis> the whole array is reduced to one number. With axis
+      the result is array with that axis removed, e.g. for matrix nAxis 1
+      gives result for each column, nAxis 2 for each row.
+   $EXAMPLES$
+      m := nd_FromArray( { { 1, 2 }, { 3, 4 } } )
+      ? nd_Min( m )   // --> 1
+   $STATUS$
+      Ready
+   $COMPLIANCE$
+      Harbour extension, NumPy equivalent: numpy.min().
+   $PLATFORMS$
+      All
+   $FILES$
+      Library is hbnumpy.
+   $SEEALSO$
+      nd_NanMin()
+   $END$
+ */
+
+/* $DOC$
+   $NAME$
+      nd_Max()
+   $CATEGORY$
+      hbnumpy
+   $SUBCATEGORY$
+      Reductions
+   $ONELINER$
+      largest element (NaN if any element is NaN)
+   $SYNTAX$
+      nd_Max( <pND> [, <nAxis>] ) --> xResult
+   $ARGUMENTS$
+      <pND>          ND array (pointer returned by nd_*() functions) or TNDArray object
+      <nAxis>        optional 1-based axis, negative counts from the end;
+                     without it the whole array is used
+   $RETURNS$
+      <xResult>      number (logical for All/Any) or ND array when axis is given
+   $DESCRIPTION$
+      Without <nAxis> the whole array is reduced to one number. With axis
+      the result is array with that axis removed, e.g. for matrix nAxis 1
+      gives result for each column, nAxis 2 for each row.
+   $EXAMPLES$
+      m := nd_FromArray( { { 1, 2 }, { 3, 4 } } )
+      ? nd_Max( m )   // --> 4
+      ? nd_ToString( nd_Max( m, 1 ) )   // --> [3, 4]
+   $STATUS$
+      Ready
+   $COMPLIANCE$
+      Harbour extension, NumPy equivalent: numpy.max().
+   $PLATFORMS$
+      All
+   $FILES$
+      Library is hbnumpy.
+   $SEEALSO$
+      nd_NanMax()
+   $END$
+ */
+
+/* $DOC$
+   $NAME$
+      nd_ArgMin()
+   $CATEGORY$
+      hbnumpy
+   $SUBCATEGORY$
+      Reductions
+   $ONELINER$
+      1-based position of smallest element
+   $SYNTAX$
+      nd_ArgMin( <pND> [, <nAxis>] ) --> xResult
+   $ARGUMENTS$
+      <pND>          ND array (pointer returned by nd_*() functions) or TNDArray object
+      <nAxis>        optional 1-based axis, negative counts from the end;
+                     without it the whole array is used
+   $RETURNS$
+      <xResult>      number (logical for All/Any) or ND array when axis is given
+   $DESCRIPTION$
+      Without <nAxis> the whole array is reduced to one number. With axis
+      the result is array with that axis removed, e.g. for matrix nAxis 1
+      gives result for each column, nAxis 2 for each row.
+      Positions in the whole array refer to flattened array.
+   $EXAMPLES$
+      ? nd_ArgMin( nd_FromArray( { 3, 1, 2 } ) )   // --> 2
+   $STATUS$
+      Ready
+   $COMPLIANCE$
+      Harbour extension, NumPy equivalent: numpy.argmin().
+   $PLATFORMS$
+      All
+   $FILES$
+      Library is hbnumpy.
+   $SEEALSO$
+      nd_NanArgMin()
+   $END$
+ */
+
+/* $DOC$
+   $NAME$
+      nd_ArgMax()
+   $CATEGORY$
+      hbnumpy
+   $SUBCATEGORY$
+      Reductions
+   $ONELINER$
+      1-based position of largest element
+   $SYNTAX$
+      nd_ArgMax( <pND> [, <nAxis>] ) --> xResult
+   $ARGUMENTS$
+      <pND>          ND array (pointer returned by nd_*() functions) or TNDArray object
+      <nAxis>        optional 1-based axis, negative counts from the end;
+                     without it the whole array is used
+   $RETURNS$
+      <xResult>      number (logical for All/Any) or ND array when axis is given
+   $DESCRIPTION$
+      Without <nAxis> the whole array is reduced to one number. With axis
+      the result is array with that axis removed, e.g. for matrix nAxis 1
+      gives result for each column, nAxis 2 for each row.
+      Positions in the whole array refer to flattened array.
+   $EXAMPLES$
+      m := nd_FromArray( { { 1, 2 }, { 3, 4 } } )
+      ? nd_ArgMax( m )   // --> 4
+      ? nd_ToString( nd_ArgMax( m, 2 ) )   // --> [2, 2]
+   $STATUS$
+      Ready
+   $COMPLIANCE$
+      Harbour extension, NumPy equivalent: numpy.argmax().
+   $PLATFORMS$
+      All
+   $FILES$
+      Library is hbnumpy.
+   $SEEALSO$
+      nd_NanArgMax()
+   $END$
+ */
+
+/* $DOC$
+   $NAME$
+      nd_All()
+   $CATEGORY$
+      hbnumpy
+   $SUBCATEGORY$
+      Reductions
+   $ONELINER$
+      check that all elements are non-zero
+   $SYNTAX$
+      nd_All( <pND> [, <nAxis>] ) --> xResult
+   $ARGUMENTS$
+      <pND>          ND array (pointer returned by nd_*() functions) or TNDArray object
+      <nAxis>        optional 1-based axis, negative counts from the end;
+                     without it the whole array is used
+   $RETURNS$
+      <xResult>      number (logical for All/Any) or ND array when axis is given
+   $DESCRIPTION$
+      Without <nAxis> the whole array is reduced to one number. With axis
+      the result is array with that axis removed, e.g. for matrix nAxis 1
+      gives result for each column, nAxis 2 for each row.
+   $EXAMPLES$
+      ? nd_All( nd_FromArray( { 1, 2 } ) )   // --> .T.
+   $STATUS$
+      Ready
+   $COMPLIANCE$
+      Harbour extension, NumPy equivalent: numpy.all().
+   $PLATFORMS$
+      All
+   $FILES$
+      Library is hbnumpy.
+   $SEEALSO$
+      nd_Sum()
+   $END$
+ */
+
+/* $DOC$
+   $NAME$
+      nd_Any()
+   $CATEGORY$
+      hbnumpy
+   $SUBCATEGORY$
+      Reductions
+   $ONELINER$
+      check that any element is non-zero
+   $SYNTAX$
+      nd_Any( <pND> [, <nAxis>] ) --> xResult
+   $ARGUMENTS$
+      <pND>          ND array (pointer returned by nd_*() functions) or TNDArray object
+      <nAxis>        optional 1-based axis, negative counts from the end;
+                     without it the whole array is used
+   $RETURNS$
+      <xResult>      number (logical for All/Any) or ND array when axis is given
+   $DESCRIPTION$
+      Without <nAxis> the whole array is reduced to one number. With axis
+      the result is array with that axis removed, e.g. for matrix nAxis 1
+      gives result for each column, nAxis 2 for each row.
+   $EXAMPLES$
+      ? nd_Any( nd_FromArray( { 0, 0 } ) )   // --> .F.
+   $STATUS$
+      Ready
+   $COMPLIANCE$
+      Harbour extension, NumPy equivalent: numpy.any().
+   $PLATFORMS$
+      All
+   $FILES$
+      Library is hbnumpy.
+   $SEEALSO$
+      nd_Sum()
+   $END$
+ */
+
+/* $DOC$
+   $NAME$
+      nd_CountNonZero()
+   $CATEGORY$
+      hbnumpy
+   $SUBCATEGORY$
+      Reductions
+   $ONELINER$
+      number of non-zero elements
+   $SYNTAX$
+      nd_CountNonZero( <pND> [, <nAxis>] ) --> xResult
+   $ARGUMENTS$
+      <pND>          ND array (pointer returned by nd_*() functions) or TNDArray object
+      <nAxis>        optional 1-based axis, negative counts from the end;
+                     without it the whole array is used
+   $RETURNS$
+      <xResult>      number (logical for All/Any) or ND array when axis is given
+   $DESCRIPTION$
+      Without <nAxis> the whole array is reduced to one number. With axis
+      the result is array with that axis removed, e.g. for matrix nAxis 1
+      gives result for each column, nAxis 2 for each row.
+   $EXAMPLES$
+      ? nd_CountNonZero( nd_FromArray( { 0, 1, 2 } ) )   // --> 2
+   $STATUS$
+      Ready
+   $COMPLIANCE$
+      Harbour extension, NumPy equivalent: numpy.count_nonzero().
+   $PLATFORMS$
+      All
+   $FILES$
+      Library is hbnumpy.
+   $SEEALSO$
+      nd_Sum()
+   $END$
+ */
+
+/* $DOC$
+   $NAME$
+      nd_Var()
+   $CATEGORY$
+      hbnumpy
+   $SUBCATEGORY$
+      Reductions
+   $ONELINER$
+      variance
+   $SYNTAX$
+      nd_Var( <pND> [, <nAxis>] [, <nDDof>=0] ) --> xResult
+   $ARGUMENTS$
+      <pND>          ND array (pointer returned by nd_*() functions) or TNDArray object
+      <nAxis>        optional 1-based axis, negative counts from the end;
+                     without it the whole array is used
+      <nDDof>        delta degrees of freedom: 0 population, 1 sample variance
+   $RETURNS$
+      <xResult>      number or ND array when axis is given
+   $DESCRIPTION$
+      Without <nAxis> the whole array is reduced to one number. With axis
+      the result is array with that axis removed, e.g. for matrix nAxis 1
+      gives result for each column, nAxis 2 for each row.
+   $EXAMPLES$
+      x := nd_FromArray( { 1, 2, 3, 4 } )
+      ? nd_Var( x )   // --> 1.25
+      ? Round( nd_Var( x, NIL, 1 ), 6 )   // --> 1.666667
+   $STATUS$
+      Ready
+   $COMPLIANCE$
+      Harbour extension, NumPy equivalent: numpy.var().
+   $PLATFORMS$
+      All
+   $FILES$
+      Library is hbnumpy.
+   $SEEALSO$
+      nd_NanVar(), nd_Mean()
+   $END$
+ */
+
+/* $DOC$
+   $NAME$
+      nd_Std()
+   $CATEGORY$
+      hbnumpy
+   $SUBCATEGORY$
+      Reductions
+   $ONELINER$
+      standard deviation
+   $SYNTAX$
+      nd_Std( <pND> [, <nAxis>] [, <nDDof>=0] ) --> xResult
+   $ARGUMENTS$
+      <pND>          ND array (pointer returned by nd_*() functions) or TNDArray object
+      <nAxis>        optional 1-based axis, negative counts from the end;
+                     without it the whole array is used
+      <nDDof>        delta degrees of freedom: 0 population, 1 sample standard deviation
+   $RETURNS$
+      <xResult>      number or ND array when axis is given
+   $DESCRIPTION$
+      Without <nAxis> the whole array is reduced to one number. With axis
+      the result is array with that axis removed, e.g. for matrix nAxis 1
+      gives result for each column, nAxis 2 for each row.
+   $EXAMPLES$
+      x := nd_FromArray( { 1, 2, 3, 4 } )
+      ? Round( nd_Std( x ), 6 )   // --> 1.118034
+      ? Round( nd_Std( x, NIL, 1 ), 6 )   // --> 1.290994
+   $STATUS$
+      Ready
+   $COMPLIANCE$
+      Harbour extension, NumPy equivalent: numpy.std().
+   $PLATFORMS$
+      All
+   $FILES$
+      Library is hbnumpy.
+   $SEEALSO$
+      nd_NanStd(), nd_Mean()
+   $END$
+ */
+
+/* $DOC$
+   $NAME$
+      nd_NanSum()
+   $CATEGORY$
+      hbnumpy
+   $SUBCATEGORY$
+      Reductions
+   $ONELINER$
+      nd_Sum() ignoring NaN values
+   $SYNTAX$
+      nd_NanSum( <pND> [, <nAxis>] ) --> xResult
+   $ARGUMENTS$
+      <pND>          ND array (pointer returned by nd_*() functions) or TNDArray object
+      <nAxis>        optional 1-based axis, negative counts from the end;
+                     without it the whole array is used
+   $RETURNS$
+      <xResult>      number or ND array when axis is given
+   $DESCRIPTION$
+      Same as nd_Sum(), but NaN values (missing data) are skipped.
+      nd_NanSum() of only NaN values is 0.
+   $EXAMPLES$
+      x := nd_Div( nd_FromArray( { 1, 0, 3 } ), nd_FromArray( { 1, 0, 1 } ) )   // [1, nan, 3]
+      ? nd_NanSum( x )   // --> 4
+   $STATUS$
+      Ready
+   $COMPLIANCE$
+      Harbour extension, NumPy equivalent: numpy.nansum().
+   $PLATFORMS$
+      All
+   $FILES$
+      Library is hbnumpy.
+   $SEEALSO$
+      nd_Sum(), nd_CountValid(), nd_IsNaN()
+   $END$
+ */
+
+/* $DOC$
+   $NAME$
+      nd_NanProd()
+   $CATEGORY$
+      hbnumpy
+   $SUBCATEGORY$
+      Reductions
+   $ONELINER$
+      nd_Prod() ignoring NaN values
+   $SYNTAX$
+      nd_NanProd( <pND> [, <nAxis>] ) --> xResult
+   $ARGUMENTS$
+      <pND>          ND array (pointer returned by nd_*() functions) or TNDArray object
+      <nAxis>        optional 1-based axis, negative counts from the end;
+                     without it the whole array is used
+   $RETURNS$
+      <xResult>      number or ND array when axis is given
+   $DESCRIPTION$
+      Same as nd_Prod(), but NaN values (missing data) are skipped.
+      When all values are NaN the result is NIL (NaN along axis).
+   $EXAMPLES$
+      x := nd_Div( nd_FromArray( { 1, 0, 3 } ), nd_FromArray( { 1, 0, 1 } ) )   // [1, nan, 3]
+      ? nd_NanProd( x )   // --> 3
+   $STATUS$
+      Ready
+   $COMPLIANCE$
+      Harbour extension, NumPy equivalent: numpy.nanprod().
+   $PLATFORMS$
+      All
+   $FILES$
+      Library is hbnumpy.
+   $SEEALSO$
+      nd_Prod(), nd_CountValid(), nd_IsNaN()
+   $END$
+ */
+
+/* $DOC$
+   $NAME$
+      nd_NanMean()
+   $CATEGORY$
+      hbnumpy
+   $SUBCATEGORY$
+      Reductions
+   $ONELINER$
+      nd_Mean() ignoring NaN values
+   $SYNTAX$
+      nd_NanMean( <pND> [, <nAxis>] ) --> xResult
+   $ARGUMENTS$
+      <pND>          ND array (pointer returned by nd_*() functions) or TNDArray object
+      <nAxis>        optional 1-based axis, negative counts from the end;
+                     without it the whole array is used
+   $RETURNS$
+      <xResult>      number or ND array when axis is given
+   $DESCRIPTION$
+      Same as nd_Mean(), but NaN values (missing data) are skipped.
+      When all values are NaN the result is NIL (NaN along axis).
+   $EXAMPLES$
+      x := nd_Div( nd_FromArray( { 1, 0, 3 } ), nd_FromArray( { 1, 0, 1 } ) )   // [1, nan, 3]
+      ? nd_NanMean( x )   // --> 2
+   $STATUS$
+      Ready
+   $COMPLIANCE$
+      Harbour extension, NumPy equivalent: numpy.nanmean().
+   $PLATFORMS$
+      All
+   $FILES$
+      Library is hbnumpy.
+   $SEEALSO$
+      nd_Mean(), nd_CountValid(), nd_IsNaN()
+   $END$
+ */
+
+/* $DOC$
+   $NAME$
+      nd_NanMin()
+   $CATEGORY$
+      hbnumpy
+   $SUBCATEGORY$
+      Reductions
+   $ONELINER$
+      nd_Min() ignoring NaN values
+   $SYNTAX$
+      nd_NanMin( <pND> [, <nAxis>] ) --> xResult
+   $ARGUMENTS$
+      <pND>          ND array (pointer returned by nd_*() functions) or TNDArray object
+      <nAxis>        optional 1-based axis, negative counts from the end;
+                     without it the whole array is used
+   $RETURNS$
+      <xResult>      number or ND array when axis is given
+   $DESCRIPTION$
+      Same as nd_Min(), but NaN values (missing data) are skipped.
+      When all values are NaN the result is NIL (NaN along axis).
+   $EXAMPLES$
+      x := nd_Div( nd_FromArray( { 1, 0, 3 } ), nd_FromArray( { 1, 0, 1 } ) )   // [1, nan, 3]
+      ? nd_NanMin( x )   // --> 1
+   $STATUS$
+      Ready
+   $COMPLIANCE$
+      Harbour extension, NumPy equivalent: numpy.nanmin().
+   $PLATFORMS$
+      All
+   $FILES$
+      Library is hbnumpy.
+   $SEEALSO$
+      nd_Min(), nd_CountValid(), nd_IsNaN()
+   $END$
+ */
+
+/* $DOC$
+   $NAME$
+      nd_NanMax()
+   $CATEGORY$
+      hbnumpy
+   $SUBCATEGORY$
+      Reductions
+   $ONELINER$
+      nd_Max() ignoring NaN values
+   $SYNTAX$
+      nd_NanMax( <pND> [, <nAxis>] ) --> xResult
+   $ARGUMENTS$
+      <pND>          ND array (pointer returned by nd_*() functions) or TNDArray object
+      <nAxis>        optional 1-based axis, negative counts from the end;
+                     without it the whole array is used
+   $RETURNS$
+      <xResult>      number or ND array when axis is given
+   $DESCRIPTION$
+      Same as nd_Max(), but NaN values (missing data) are skipped.
+      When all values are NaN the result is NIL (NaN along axis).
+   $EXAMPLES$
+      x := nd_Div( nd_FromArray( { 1, 0, 3 } ), nd_FromArray( { 1, 0, 1 } ) )   // [1, nan, 3]
+      ? nd_NanMax( x )   // --> 3
+   $STATUS$
+      Ready
+   $COMPLIANCE$
+      Harbour extension, NumPy equivalent: numpy.nanmax().
+   $PLATFORMS$
+      All
+   $FILES$
+      Library is hbnumpy.
+   $SEEALSO$
+      nd_Max(), nd_CountValid(), nd_IsNaN()
+   $END$
+ */
+
+/* $DOC$
+   $NAME$
+      nd_NanArgMin()
+   $CATEGORY$
+      hbnumpy
+   $SUBCATEGORY$
+      Reductions
+   $ONELINER$
+      nd_ArgMin() ignoring NaN values
+   $SYNTAX$
+      nd_NanArgMin( <pND> [, <nAxis>] ) --> xResult
+   $ARGUMENTS$
+      <pND>          ND array (pointer returned by nd_*() functions) or TNDArray object
+      <nAxis>        optional 1-based axis, negative counts from the end;
+                     without it the whole array is used
+   $RETURNS$
+      <xResult>      number or ND array when axis is given
+   $DESCRIPTION$
+      Same as nd_ArgMin(), but NaN values (missing data) are skipped.
+      When all values are NaN the result is NIL (NaN along axis).
+   $EXAMPLES$
+      x := nd_Div( nd_FromArray( { 1, 0, 3 } ), nd_FromArray( { 1, 0, 1 } ) )   // [1, nan, 3]
+      ? nd_NanArgMin( x )   // --> 1
+   $STATUS$
+      Ready
+   $COMPLIANCE$
+      Harbour extension, NumPy equivalent: numpy.nanargmin().
+   $PLATFORMS$
+      All
+   $FILES$
+      Library is hbnumpy.
+   $SEEALSO$
+      nd_ArgMin(), nd_CountValid(), nd_IsNaN()
+   $END$
+ */
+
+/* $DOC$
+   $NAME$
+      nd_NanArgMax()
+   $CATEGORY$
+      hbnumpy
+   $SUBCATEGORY$
+      Reductions
+   $ONELINER$
+      nd_ArgMax() ignoring NaN values
+   $SYNTAX$
+      nd_NanArgMax( <pND> [, <nAxis>] ) --> xResult
+   $ARGUMENTS$
+      <pND>          ND array (pointer returned by nd_*() functions) or TNDArray object
+      <nAxis>        optional 1-based axis, negative counts from the end;
+                     without it the whole array is used
+   $RETURNS$
+      <xResult>      number or ND array when axis is given
+   $DESCRIPTION$
+      Same as nd_ArgMax(), but NaN values (missing data) are skipped.
+      When all values are NaN the result is NIL (NaN along axis).
+   $EXAMPLES$
+      x := nd_Div( nd_FromArray( { 1, 0, 3 } ), nd_FromArray( { 1, 0, 1 } ) )   // [1, nan, 3]
+      ? nd_NanArgMax( x )   // --> 3
+   $STATUS$
+      Ready
+   $COMPLIANCE$
+      Harbour extension, NumPy equivalent: numpy.nanargmax().
+   $PLATFORMS$
+      All
+   $FILES$
+      Library is hbnumpy.
+   $SEEALSO$
+      nd_ArgMax(), nd_CountValid(), nd_IsNaN()
+   $END$
+ */
+
+/* $DOC$
+   $NAME$
+      nd_NanVar()
+   $CATEGORY$
+      hbnumpy
+   $SUBCATEGORY$
+      Reductions
+   $ONELINER$
+      nd_Var() ignoring NaN values
+   $SYNTAX$
+      nd_NanVar( <pND> [, <nAxis>] [, <nDDof>=0] ) --> xResult
+   $ARGUMENTS$
+      <pND>          ND array (pointer returned by nd_*() functions) or TNDArray object
+      <nAxis>        optional 1-based axis, negative counts from the end;
+                     without it the whole array is used
+      <nDDof>        delta degrees of freedom
+   $RETURNS$
+      <xResult>      number or ND array when axis is given
+   $DESCRIPTION$
+      Same as nd_Var(), but NaN values (missing data) are skipped.
+      When all values are NaN the result is NIL (NaN along axis).
+   $EXAMPLES$
+      x := nd_Div( nd_FromArray( { 1, 0, 3 } ), nd_FromArray( { 1, 0, 1 } ) )   // [1, nan, 3]
+      ? nd_NanVar( x )   // --> 1
+   $STATUS$
+      Ready
+   $COMPLIANCE$
+      Harbour extension, NumPy equivalent: numpy.nanvar().
+   $PLATFORMS$
+      All
+   $FILES$
+      Library is hbnumpy.
+   $SEEALSO$
+      nd_Var(), nd_CountValid(), nd_IsNaN()
+   $END$
+ */
+
+/* $DOC$
+   $NAME$
+      nd_NanStd()
+   $CATEGORY$
+      hbnumpy
+   $SUBCATEGORY$
+      Reductions
+   $ONELINER$
+      nd_Std() ignoring NaN values
+   $SYNTAX$
+      nd_NanStd( <pND> [, <nAxis>] [, <nDDof>=0] ) --> xResult
+   $ARGUMENTS$
+      <pND>          ND array (pointer returned by nd_*() functions) or TNDArray object
+      <nAxis>        optional 1-based axis, negative counts from the end;
+                     without it the whole array is used
+      <nDDof>        delta degrees of freedom
+   $RETURNS$
+      <xResult>      number or ND array when axis is given
+   $DESCRIPTION$
+      Same as nd_Std(), but NaN values (missing data) are skipped.
+      When all values are NaN the result is NIL (NaN along axis).
+   $EXAMPLES$
+      x := nd_Div( nd_FromArray( { 1, 0, 3 } ), nd_FromArray( { 1, 0, 1 } ) )   // [1, nan, 3]
+      ? nd_NanStd( x )   // --> 1
+   $STATUS$
+      Ready
+   $COMPLIANCE$
+      Harbour extension, NumPy equivalent: numpy.nanstd().
+   $PLATFORMS$
+      All
+   $FILES$
+      Library is hbnumpy.
+   $SEEALSO$
+      nd_Std(), nd_CountValid(), nd_IsNaN()
+   $END$
+ */
+
+/* $DOC$
+   $NAME$
+      nd_CountValid()
+   $CATEGORY$
+      hbnumpy
+   $SUBCATEGORY$
+      Reductions
+   $ONELINER$
+      number of values which are not NaN
+   $SYNTAX$
+      nd_CountValid( <pND> [, <nAxis>] ) --> xResult
+   $ARGUMENTS$
+      <pND>          ND array (pointer returned by nd_*() functions) or TNDArray object
+      <nAxis>        optional 1-based axis, negative counts from the end;
+                     without it the whole array is used
+   $RETURNS$
+      <xResult>      count, or ND array of counts
+   $DESCRIPTION$
+      Number of values which are not NaN.
+   $EXAMPLES$
+      x := nd_Div( nd_FromArray( { 1, 0, 3 } ), nd_FromArray( { 1, 0, 1 } ) )   // [1, nan, 3]
+      ? nd_CountValid( x )   // --> 2
+   $STATUS$
+      Ready
+   $COMPLIANCE$
+      Harbour extension, NumPy equivalent: numpy.count_nonzero(~numpy.isnan(a)).
+   $PLATFORMS$
+      All
+   $FILES$
+      Library is hbnumpy.
+   $SEEALSO$
+      nd_IsNaN()
+   $END$
+ */
+
+/* $DOC$
+   $NAME$
+      nd_MatMul()
+   $CATEGORY$
+      hbnumpy
+   $SUBCATEGORY$
+      Reductions
+   $ONELINER$
+      matrix product
+   $SYNTAX$
+      nd_MatMul( <pA>, <pB> ) --> pND | nValue
+   $ARGUMENTS$
+      <pA>, <pB>     vectors or matrices: (n,k) x (k,m) -> (n,m), (n,k) x (k) -> (n),
+                     (k) x (k,m) -> (m), (k) x (k) -> number
+   $RETURNS$
+      <pND> | <nValue>
+         product
+   $DESCRIPTION$
+      Matrix multiplication (NumPy @ operator).
+   $EXAMPLES$
+      m := nd_FromArray( { { 1, 2 }, { 3, 4 } } )
+      ? nd_ToString( nd_MatMul( m, m ) )   // --> [[7, 10], [15, 22]]
+      ? nd_ToString( nd_MatMul( m, nd_Ones( 2 ) ) )   // --> [3, 7]
+   $STATUS$
+      Ready
+   $COMPLIANCE$
+      Harbour extension, NumPy equivalent: numpy.matmul().
+   $PLATFORMS$
+      All
+   $FILES$
+      Library is hbnumpy.
+   $SEEALSO$
+      nd_Dot(), nd_Mul()
+   $END$
+ */
+
+/* $DOC$
+   $NAME$
+      nd_Dot()
+   $CATEGORY$
+      hbnumpy
+   $SUBCATEGORY$
+      Reductions
+   $ONELINER$
+      dot product
+   $SYNTAX$
+      nd_Dot( <pA>, <pB> ) --> nValue | pND
+   $ARGUMENTS$
+      <pA>, <pB>     ND arrays
+   $RETURNS$
+      <nValue> | <pND>
+         inner product for two vectors, otherwise as nd_MatMul()
+   $DESCRIPTION$
+      Dot product.
+   $EXAMPLES$
+      a := nd_FromArray( { 1, 2, 3 } )
+      ? nd_Dot( a, a )   // --> 14
+   $STATUS$
+      Ready
+   $COMPLIANCE$
+      Harbour extension, NumPy equivalent: numpy.dot().
+   $PLATFORMS$
+      All
+   $FILES$
+      Library is hbnumpy.
+   $SEEALSO$
+      nd_MatMul(), nd_Outer()
+   $END$
+ */
+
+/* $DOC$
+   $NAME$
+      nd_Outer()
+   $CATEGORY$
+      hbnumpy
+   $SUBCATEGORY$
+      Reductions
+   $ONELINER$
+      outer product
+   $SYNTAX$
+      nd_Outer( <pA>, <pB> ) --> pND
+   $ARGUMENTS$
+      <pA>, <pB>     ND arrays (flattened)
+   $RETURNS$
+      <pND>          matrix r[i,j] = a[i] * b[j]
+   $DESCRIPTION$
+      Outer product.
+   $EXAMPLES$
+      ? nd_ToString( nd_Outer( nd_FromArray( { 1, 2 } ), nd_FromArray( { 1, 2, 3 } ) ) )   // --> [[1, 2, 3], [2, 4, 6]]
+   $STATUS$
+      Ready
+   $COMPLIANCE$
+      Harbour extension, NumPy equivalent: numpy.outer().
+   $PLATFORMS$
+      All
+   $FILES$
+      Library is hbnumpy.
+   $SEEALSO$
+      nd_Dot()
+   $END$
+ */
