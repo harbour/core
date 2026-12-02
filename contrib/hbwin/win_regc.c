@@ -195,7 +195,7 @@ HB_FUNC( WIN_REGSETVALUEEX )
                               ( const BYTE * ) &nSpace,
                               sizeof( DWORD ) ) == ERROR_SUCCESS );
    }
-#if defined( REG_QWORD )
+#if defined( REG_QWORD ) && defined( HB_U64_MAX )
    else if( dwType == REG_QWORD )
    {
       HB_U64 nSpace = ( HB_U64 ) hb_parnint( 5 );

@@ -679,7 +679,7 @@ HB_FUNC( SQLGETDATA )  /* hStmt, nField, nType, [nMaxLen], @xValue --> nRetCode 
          }
 
          case SQL_BIGINT:
-#if ODBCVER >= 0x0300
+#if ODBCVER >= 0x0300 && defined( HB_I64_MAX )
          {
             HB_I64 val = 0;
             /* NOTE: SQL_C_SBIGINT not available before ODBC 3.0 */

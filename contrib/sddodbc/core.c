@@ -766,7 +766,7 @@ static HB_ERRCODE odbcGoTo( SQLBASEAREAP pArea, HB_ULONG ulRecNo )
                break;
 
             case HB_FT_INTEGER:
-#if ODBCVER >= 0x0300
+#if ODBCVER >= 0x0300 && defined( HB_I64_MAX )
                if( pField->uiTypeExtended == ( HB_USHORT ) SQL_BIGINT )
                {
                   HB_I64 val = 0;

@@ -12252,6 +12252,11 @@ STATIC PROCEDURE PlatformPRGFlags( hbmk, aOPTPRG )
          AAdd( aOPTPRG, "-undef:" + cMacro )
       NEXT
       FOR EACH cMacro IN aDf
+#ifndef __INT64BIT__
+         IF cMacro == "__ARCH64BIT__" .AND. hb_Version( HB_VERSION_INTWIDTH ) == 32
+            _hbmk_OutErr( hbmk, I_( "Warning: Cross-compiling to 64-bit architecture from HB_MAXINT 32-bit (-DHB_LONG_LONG_OFF) build might mishandle large integers." ) )
+         ENDIF
+#endif
          AAdd( aOPTPRG, "-D" + cMacro )
       NEXT
    ENDIF
@@ -13296,6 +13301,9 @@ FUNCTION hbmk_KEYW( hbmk, cFileName, cKeyword, cValue, cOperator )
    CASE "hb10"     ; RETURN hbmk[ _HBMK_nHBMODE ] == _HBMODE_HB10
    CASE "hb20"     ; RETURN hbmk[ _HBMK_nHBMODE ] == _HBMODE_HB20
    CASE "hb30"     ; RETURN hbmk[ _HBMK_nHBMODE ] == _HBMODE_HB30
+#ifdef __INT64BIT__
+   CASE "int64"    ; RETURN .T. /* TOFIX: cross-compiling should at least check HB_USER_CFLAGS for HB_LONG_LONG_OFF */
+#endif
    ENDSWITCH
 
    IF cKeyword == hbmk_CPU( hbmk )

@@ -244,7 +244,12 @@ HB_FUNC( WIN_QPCOUNTER2SEC )
          hb_retnd( 0 );
          return;
       }
+#if defined( HB_U64_MAX )
       s_dFrequence = ( HB_MAXDBL ) HBWAPI_GET_LARGEUINT( frequency );
+#else
+      s_dFrequence = ( HB_MAXDBL ) frequency.u.LowPart +
+                     ( HB_MAXDBL ) frequency.u.HighPart * 4294967296.0;
+#endif
    }
    hb_retnd( ( double ) ( ( HB_MAXDBL ) hb_parnint( 1 ) / ( HB_MAXDBL ) s_dFrequence ) );
 }

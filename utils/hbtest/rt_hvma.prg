@@ -635,15 +635,18 @@ PROCEDURE Main_HVMA()
    /* SWITCH with CASE values which do not fit in 32-bit integer */
    HBTEST THVMSwitch( 1 )                         IS "one"
    HBTEST THVMSwitch( 7 )                         IS "seven"
+#ifdef __INT64BIT__
    HBTEST THVMSwitch( 5000000000 )                IS "big"
    HBTEST THVMSwitch( -5000000000 )               IS "negbig"
    HBTEST THVMSwitch( 9223372036854775807 )       IS "max"
    HBTEST THVMSwitch( 4294967297 )                IS "other"
    HBTEST THVMSwitch( 4294967303 )                IS "other"
+#endif
    HBTEST THVMSwitch( 0 )                         IS "other"
    HBTEST THVMSwitch( "a" )                       IS "str"
    HBTEST THVMSwitch( "b" )                       IS "other"
    HBTEST THVMSwitch( -2147483648 )               IS "int32min"
+#ifdef __INT64BIT__
    HBTEST THVMSwitch( 2147483648 )                IS "other"
    HBTEST THVMSwitch( -9223372036854775807 - 1 )  IS "min"
 #endif
@@ -662,6 +665,7 @@ STATIC FUNCTION THVMSwitch( xValue )
       RETURN "one"
    CASE 7
       RETURN "seven"
+#ifdef __INT64BIT__
    CASE 5000000000
       RETURN "big"
    CASE -5000000000
@@ -672,6 +676,7 @@ STATIC FUNCTION THVMSwitch( xValue )
       RETURN "int32min"
    CASE -9223372036854775807 - 1
       RETURN "min"
+#endif
    CASE "a"
       RETURN "str"
    ENDSWITCH

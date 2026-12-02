@@ -5721,6 +5721,10 @@ void hb_pp_initDynDefines( PHB_PP_STATE pState, HB_BOOL fArchDefs )
       hb_pp_addDefine( pState, "__ARCH64BIT__", szResult );
 #endif
 
+#if defined( HB_I64_MAX )
+      hb_pp_addDefine( pState, "__INT64BIT__", szResult );
+#endif
+
 #if defined( HB_LITTLE_ENDIAN )
       hb_pp_addDefine( pState, "__LITTLE_ENDIAN__", szResult );
 #elif defined( HB_BIG_ENDIAN )

@@ -64,13 +64,14 @@
 #define HB_VERSION_BUILD_DATE_STR       11
 #define HB_VERSION_BUILD_DATE           12
 #define HB_VERSION_BUILD_TIME           13
-#define HB_VERSION_BUILD_TIMESTAMP_UTC  30  /* Latest value. Continue from here. */
+#define HB_VERSION_BUILD_TIMESTAMP_UTC  30
 #define HB_VERSION_BUILD_PLAT           22
 #define HB_VERSION_BUILD_COMP           23
 #define HB_VERSION_FLAG_PRG             14
 #define HB_VERSION_FLAG_C               15
 #define HB_VERSION_FLAG_LINKER          16
 #define HB_VERSION_BITWIDTH             17
+#define HB_VERSION_INTWIDTH             31  /* Latest value. Continue from here. */
 #define HB_VERSION_ENDIANNESS           18
 #define HB_VERSION_MT                   19
 #define HB_VERSION_SHARED               26
@@ -81,7 +82,7 @@
 #define HB_VERSION_URL_BASE             27
 #define HB_VERSION_URL_SOURCE           28
 #define HB_VERSION_OPTIONS              29
-#define HB_VERSION_MAX_                 30
+#define HB_VERSION_MAX_                 31
 
 /* HB_LEGACY_LEVEL5 */
 #define HB_VERSION_CHANGELOG_LAST       HB_VERSION_COMMIT_INFO

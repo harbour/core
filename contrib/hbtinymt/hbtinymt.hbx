@@ -30,6 +30,7 @@ DYNAMIC tinymt32_generate_floatOO
 DYNAMIC tinymt32_generate_uint32
 DYNAMIC tinymt32_init
 DYNAMIC tinymt32_init_by_array
+#ifdef __INT64BIT__
 DYNAMIC tinymt64_generate_double
 DYNAMIC tinymt64_generate_double01
 DYNAMIC tinymt64_generate_double12
@@ -38,6 +39,7 @@ DYNAMIC tinymt64_generate_doubleOO
 DYNAMIC tinymt64_generate_uint64
 DYNAMIC tinymt64_init
 DYNAMIC tinymt64_init_by_array
+#endif
 
 #if defined( __HBEXTREQ__ ) .OR. defined( __HBEXTERN__HBTINYMT__REQUEST )
    #uncommand DYNAMIC <fncs,...> => EXTERNAL <fncs>

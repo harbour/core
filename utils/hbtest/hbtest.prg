@@ -71,6 +71,10 @@
 /* Don't change the position of this #include. */
 #include "rt_vars.ch"
 
+#ifdef __HARBOUR__
+   #include "hbver.ch"
+#endif
+
 #define TEST_RESULT_COL1_WIDTH  1
 #define TEST_RESULT_COL2_WIDTH  20
 #define TEST_RESULT_COL3_WIDTH  40
@@ -336,6 +340,25 @@ STATIC PROCEDURE TEST_BEGIN( cParam )
    IF ! s_lDBFAvail
       OutMsg( s_nFhnd, "WARNING: Test .dbf could not be created. Related tests will be skipped." + hb_eol() )
    ENDIF
+
+#ifdef __HARBOUR__
+   #ifdef __INT64BIT__
+      IF hb_Version( HB_VERSION_INTWIDTH ) < 64
+         OutMsg( s_nFhnd, "WARNING: Possible mismatch between Harbour compiler and runtime libs." + hb_eol() )
+         OutMsg( s_nFhnd, "         Runtime HB_MAXINT is " + ;
+                          hb_ntos( hb_Version( HB_VERSION_INTWIDTH ) ) + ;
+                          "-bit, compiler emits 64-bit integers." + hb_eol() )
+      ENDIF
+   #else
+      IF hb_Version( HB_VERSION_INTWIDTH ) >= 64
+         OutMsg( s_nFhnd, "WARNING: Possible mismatch between Harbour compiler and runtime libs." + hb_eol() )
+         OutMsg( s_nFhnd, "         Runtime HB_MAXINT is " + ;
+                          hb_ntos( hb_Version( HB_VERSION_INTWIDTH ) ) + ;
+                          "-bit, compiler emits 32-bit integers" + hb_eol() + ;
+                          "         or is older than the source tree." )
+      ENDIF
+   #endif
+#endif
 
    RETURN
 

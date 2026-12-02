@@ -671,7 +671,7 @@ PROCEDURE Main_TRANS()
    HBTEST Transform(         12.34, ",,,,*,*,.,*|,*"            )  IS ",,,,1,2,..3||4"
    HBTEST Transform(         12.34, ",,,,*,*,.,*,*"             )  IS ",,,,1,2,..3,4"
    HBTEST Transform( 123.345678912, "@E 999.99.99,99.99."       )  IS "123,34,67.89,  ."
-#ifdef __HARBOUR__
+#ifdef __INT64BIT__
    HBTEST Transform(  1234567890123456789, "99999999999999999999" ) IS " 1234567890123456789"
    HBTEST Transform( -1234567890123456789, "99999999999999999999" ) IS "-1234567890123456789"
 #else

@@ -31,7 +31,9 @@ DYNAMIC hb_zebra_create_ean13
 DYNAMIC hb_zebra_create_ean8
 DYNAMIC hb_zebra_create_itf
 DYNAMIC hb_zebra_create_msi
+#ifdef __INT64BIT__
 DYNAMIC hb_zebra_create_pdf417
+#endif
 DYNAMIC hb_zebra_create_qrcode
 DYNAMIC hb_zebra_create_upca
 DYNAMIC hb_zebra_create_upce

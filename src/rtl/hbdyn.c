@@ -870,7 +870,9 @@ HB_DYN_CTYPE_DECL( float,  HB_CDECL, FX86_CFL );
 #if defined( HB_OS_WIN )
 
 HB_DYN_CTYPE_DECL( HB_U32, _stdcall, FX86_S32 );
+#if ! defined( HB_LONG_LONG_OFF )
 HB_DYN_CTYPE_DECL( HB_U64, _stdcall, FX86_S64 );
+#endif
 HB_DYN_CTYPE_DECL( double, _stdcall, FX86_SDB );
 HB_DYN_CTYPE_DECL( float,  _stdcall, FX86_SFL );
 
@@ -1073,7 +1075,9 @@ void hb_dynCall( int iFuncFlags, void * pFunctionRaw, int iParams, int iFirst, i
                      HB_DYN_FUN_CALL( iParamsRaw, n32, FX86_S32 );
                      break;
                   case _RETTYPERAW_INT64:
+#if ! defined( HB_LONG_LONG_OFF )
                      HB_DYN_FUN_CALL( iParamsRaw, n64, FX86_S64 );
+#endif
                      break;
                   case _RETTYPERAW_DOUBLE:
                      HB_DYN_FUN_CALL( iParamsRaw, nDB, FX86_SDB );

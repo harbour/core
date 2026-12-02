@@ -256,12 +256,14 @@ PROCEDURE Main_MATH()
    HBTEST Str( Int( Val( "100.290" ) ) )   IS "100"
    HBTEST Str( Int( Val( "  100.290" ) ) ) IS "  100"
    HBTEST Str( Int( Val( " 100" ) ) )      IS " 100"
+#ifdef __INT64BIT__
    HBTEST Int( 5000000000.90 )             IS 5000000000
    HBTEST Int( -5000000000.90 )            IS -5000000000
    HBTEST Int( 5000000000 )                IS 5000000000
    HBTEST Int( -5000000000 )               IS -5000000000
    HBTEST Int( 5000000000 ) / 100000       IS 50000
    HBTEST Int( -5000000000 ) / 100000      IS -50000
+#endif
 
    /* Min()/Max() */
 
@@ -351,7 +353,9 @@ PROCEDURE Main_MATH()
    HBTEST Str( 100.00 / 10.0           )  IS "        10.00"
    HBTEST Str( sdDate - sdDateE        )  IS "   2445785"
    HBTEST Str( sdDate - sdDate         )  IS "         0"
+#ifdef __INT64BIT__
    HBTEST Str( 1234567890 * 1234567890 )  IS " 1524157875019052000" /* real val is 1524157875019052100 */, " 1524157875019052100"
+#endif
 
    /* Mod() */
 
@@ -657,7 +661,7 @@ PROCEDURE Main_MATH()
 
 #endif
 
-#ifdef __HARBOUR__
+#ifdef __INT64BIT__
    /* exact multiplication of integer numbers whose product fits in HB_MAXINT */
    HBTEST TMultV( 99999999, 100000001 )                       IS "9999999999999999"
    HBTEST TMultV( 18368730161825351, -1 )                     IS "-18368730161825351"
@@ -717,7 +721,7 @@ PROCEDURE Main_MATH()
 
    RETURN
 
-#ifdef __HARBOUR__
+#ifdef __INT64BIT__
 
 STATIC FUNCTION TMultV( n1, n2 )
    RETURN hb_ntos( n1 * n2 )

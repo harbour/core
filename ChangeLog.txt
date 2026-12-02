@@ -7,6 +7,64 @@
    Entries may not always be in chronological/commit order.
    See license at the end of file. */
 
+2026-12-02 16:04 UTC+0200 Aleksander Czajczynski (hb fki.pl)
+  * include/hbver.ch
+    + add new HB_VERSION_INTWIDTH constant
+
+  * src/rtl/version.c
+    + added hb_Version( HB_VERSION_INTWIDTH ) -> 32, 64
+      It is similar to HB_VERSION_BITWIDTH, but returns maxiumum
+      runtime supported integer length in bits, may be wider than
+      *_BITWIDTH.
+
+   * src/pp/hbpp.c
+   * src/pp/ppcore.c
+     + introduced __INT64BIT__ .prg-level macro to mark code that
+       explicitly depends on it (similar to __ARCH64BIT__ but not
+       the same from source code point of view)
+
+   * src/rtl/hbdyn.c
+     ! fix to build on Windows in HB_LONG_LONG_OFF mode, some
+       compilers seem to tolerate more here, please add
+       exceptions for them if you need such uncommon scenario
+
+   * utils/hbmk2/hbmk2.prg
+     + add {int64} filter tag for .hbp files, that can be used
+       to mark or exclude files from build process
+
+     + new cross-build warning
+
+   * contrib/hbtinymt/3rd/tinymt/tinymt.hbp
+   * contrib/hbzebra/hbzebra.hbp
+   * contrib/hbtinymt/hbtinymt.hbp
+     ! fix 32-builds by using {int64} filter
+
+   * contrib/hbtinymt/hbtinymt.hbx
+   * contrib/hbzebra/hbzebra.hbx
+     ! 32-bit dynamic builds fix reusing __INT64BIT__ for non fully
+       portable parts of code
+
+       NOTE: hbmk2 -hbx= does not regenerate these annotations right now
+
+   * utils/hbtest/hbtest.prg
+   * utils/hbtest/rt_hvma.prg
+   * utils/hbtest/rt_math.prg
+   * utils/hbtest/rt_trans.prg
+     * changed #if __HARBOUR__ to __INT64BIT__ in recently added
+       related tests
+
+     + warn about runtime/compiler mismatch
+
+     ; full rebuild with make clean is suggested if you're updating
+       a source tree
+
+   * contrib/hbodbc/odbc.c
+   * contrib/hbwin/wapi_winbase_1.c
+   * contrib/hbwin/win_misc_1.c
+   * contrib/hbwin/win_regc.c
+   * contrib/sddodbc/core.c
+     ! added fallbacks or guards for 32-bit only targets
+
 2026-12-01 21:05 UTC+0200 Aleksander Czajczynski (hb fki.pl)
   * include/hbdefs.h
     ! use correct PFLL format specifier when the target is Windows UCRT

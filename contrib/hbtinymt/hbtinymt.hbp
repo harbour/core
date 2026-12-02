@@ -17,6 +17,6 @@
 ${hb_name}.hbx
 
 core32.c
-core64.c
+{int64}core64.c
 
 3rd/tinymt/tinymt.hbc{HBMK_HAS_TINYMT_LOCAL}

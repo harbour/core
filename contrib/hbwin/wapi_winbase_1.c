@@ -397,7 +397,13 @@ HB_FUNC( WAPI_QUERYPERFORMANCECOUNTER )
    BOOL result = QueryPerformanceCounter( &counter );
 
    if( result )
+#if defined( HB_U64_MAX )
       hb_stornint( HBWAPI_GET_LARGEUINT( counter ), 1 );
+#else
+      hb_stornd( ( double ) counter.u.LowPart +
+                 ( double ) counter.u.HighPart * 4294967296.0, 1 );
+#endif
+
    hb_retl( result != 0 );
 }
 
@@ -407,7 +413,12 @@ HB_FUNC( WAPI_QUERYPERFORMANCEFREQUENCY )
    BOOL result = QueryPerformanceFrequency( &frequency );
 
    if( result )
+#if defined( HB_U64_MAX )
       hb_stornint( HBWAPI_GET_LARGEUINT( frequency ), 1 );
+#else
+      hb_stornd( ( double ) frequency.u.LowPart +
+                 ( double ) frequency.u.HighPart * 4294967296.0, 1 );
+#endif
    hb_retl( result != 0 );
 }
 

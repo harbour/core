@@ -231,6 +231,7 @@ static void hb_pp_undefCompilerRules( PHB_PP_STATE pState )
                               "__ARCH16BIT__",
                               "__ARCH32BIT__",
                               "__ARCH64BIT__",
+                              "__INT64BIT__",
                               "__LITTLE_ENDIAN__",
                               "__BIG_ENDIAN__",
                               "__PDP_ENDIAN__",

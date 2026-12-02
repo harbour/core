@@ -127,6 +127,13 @@ HB_FUNC( HB_VERSION )
       case HB_VERSION_FLAG_LINKER:    hb_retc_const( hb_verFlagsL() ); break;
       case HB_VERSION_OPTIONS:        hb_retc_null(); break;
       case HB_VERSION_BITWIDTH:       hb_retni( ( int ) sizeof( void * ) * 8 ); break;
+      case HB_VERSION_INTWIDTH:
+      #if defined( HB_I64_MAX )
+         hb_retni( 64 );
+      #else
+         hb_retni( 32 );
+      #endif
+         break;
       case HB_VERSION_MT:             hb_retl( hb_vmIsMt() ); break;
 
       case HB_VERSION_SHARED:  /* FIXME: This only works when platforms has separate
