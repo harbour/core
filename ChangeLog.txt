@@ -7,6 +7,25 @@
    Entries may not always be in chronological/commit order.
    See license at the end of file. */
 
+2026-12-03 21:30 UTC+0100 Srdjan Dragojlovic
+  * src/vm/hvm.c
+    ! an integer compared with a floating point number (==, =, !=, <,
+      <=, >, >=) was converted to double, which has 53 bits of mantissa:
+      9007199254740993 == 9007199254740992.0 was .T. and HB_VMLONG_MAX
+      was equal to 2^63.0, so FOR n := HB_VMLONG_MAX - 2 TO HB_VMLONG_MAX
+      never ended (the counter overflows to 2^63.0, which was not greater
+      than the end value). When both are equal as doubles, the integer is
+      now compared with the double exactly (new hb_vmNumTie()); NaN
+      comparisons are not changed
+    ! +, - and hb_vmAddInt() (++, --, +=, -= with -gc3) calculated the
+      sum of integers with signed overflow (undefined behavior in C, a
+      compiler may drop the following overflow test); it is calculated
+      with unsigned arithmetic now (HB_VM_ADDWRAP() / HB_VM_SUBWRAP()),
+      the overflow tests are the same
+  * utils/hbtest/rt_math.prg
+    + tests for + and - overflow, exact integer / double comparisons
+      and FOR up to the largest integer
+
 2026-12-09 14:44 UTC+0100 Przemyslaw Czerpak (druzus/at/sen.waw.pl)
   * contrib/hbssl/bio.c
     ! fixed typo

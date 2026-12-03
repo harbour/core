@@ -706,6 +706,22 @@ PROCEDURE Main_MATH()
    HBTEST TDivC( -9223372036854775807 - 1 )                   IS .T.
    HBTEST ( l := -7, l % -1 == 0 .AND. l % 3 == -1 .AND. l / -1 == 7 ) IS .T.
    HBTEST hb_ntos( 10 / -1 ) + hb_ntos( 10 % -1 )             IS "-100"
+   /* + and - overflowing HB_MAXINT give a floating point number */
+   HBTEST TAddV( 9223372036854775807, 1 ) > 0                 IS .T.
+   HBTEST TAddV( -9223372036854775807 - 1, -1 ) < 0           IS .T.
+   HBTEST TSubV( 9223372036854775807, -1 ) > 0                IS .T.
+   HBTEST TSubV( -9223372036854775807 - 1, 1 ) < 0            IS .T.
+   /* an integer compared with a double exactly (== != < <= > >=) */
+   HBTEST TCmp( 9007199254740993, 9007199254740992.0 )        IS "#>G"
+   HBTEST TCmp( 9007199254740992.0, 9007199254740993 )        IS "#<L"
+   HBTEST TCmp( 9007199254740992, 9007199254740992.0 )        IS "=LG"
+   HBTEST TCmp( 9223372036854775807, 9223372036854775808.0 )  IS "#<L"
+   HBTEST TCmp( 9223372036854775808.0, 9223372036854775807 )  IS "#>G"
+   HBTEST TCmp( -9223372036854775807 - 1, -9223372036854775808.0 ) IS "=LG"
+   HBTEST TCmp( 1, 1.5 )                                      IS "#<L"
+   HBTEST TCmp( 2, 2.0 )                                      IS "=LG"
+   /* FOR up to the largest integer ends: the counter becomes 2^63 */
+   HBTEST TForMax( 9223372036854775807 )                      IS 3
    /* the same in preprocessor #if expressions */
 #if ( ( -9223372036854775807 - 1 ) % -1 ) == 0 && ( 7 % -1 ) == 0 && ( -7 % 3 ) == -1
    HBTEST "PP %"                                              IS "PP %"
@@ -746,6 +762,26 @@ STATIC FUNCTION TDivC( n )
 
 STATIC FUNCTION TMultC5( n )
    RETURN n * -1 > 0
+
+STATIC FUNCTION TAddV( n1, n2 )
+   RETURN n1 + n2
+
+STATIC FUNCTION TSubV( n1, n2 )
+   RETURN n1 - n2
+
+STATIC FUNCTION TCmp( n1, n2 )
+   RETURN iif( n1 == n2, "=", "" ) + iif( n1 != n2, "#", "" ) + ;
+          iif( n1 < n2, "<", "" ) + iif( n1 <= n2, "L", "" ) + ;
+          iif( n1 > n2, ">", "" ) + iif( n1 >= n2, "G", "" )
+
+STATIC FUNCTION TForMax( nMax )
+   LOCAL n, nCount := 0
+   FOR n := nMax - 2 TO nMax
+      IF ++nCount > 10
+         EXIT
+      ENDIF
+   NEXT
+   RETURN nCount
 
 STATIC FUNCTION TMultC4( n )
    /* the second multiplication overflows HB_MAXINT */

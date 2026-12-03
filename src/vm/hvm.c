@@ -3089,6 +3089,55 @@ void hb_vmExecute( const HB_BYTE * pCode, PHB_SYMB pSymbols )
 
 /* Operators (mathematical / character / misc) */
 
+/* sum / difference of integers wrapped around modulo 2^N: unsigned
+ * arithmetic, because signed overflow is undefined behavior in C and
+ * a compiler may remove the overflow test after it ("a + b < a")
+ */
+#define HB_VM_ADDWRAP( a, b )  ( ( HB_MAXINT ) ( ( HB_MAXUINT ) ( a ) + ( HB_MAXUINT ) ( b ) ) )
+#define HB_VM_SUBWRAP( a, b )  ( ( HB_MAXINT ) ( ( HB_MAXUINT ) ( a ) - ( HB_MAXUINT ) ( b ) ) )
+
+/* order of two numbers which are equal as doubles when one of them is an
+ * integer: a double has 53 bits of mantissa, so 2^53 + 1 and 2^53.0 or
+ * HB_VMLONG_MAX and 2^63.0 were equal (FOR n := HB_VMLONG_MAX - 1 TO
+ * HB_VMLONG_MAX never ended: n became 2^63.0 which was not greater);
+ * -1, 0 or 1 as the integer compares with the double exactly
+ */
+static int hb_vmNumTie( PHB_ITEM pItem1, PHB_ITEM pItem2 )
+{
+   HB_MAXINT nValue;
+   double dValue;
+   int iSign;
+
+   if( HB_IS_NUMINT( pItem1 ) )
+   {
+      if( HB_IS_NUMINT( pItem2 ) )
+         return 0;
+      nValue = HB_ITEM_GET_NUMINTRAW( pItem1 );
+      dValue = pItem2->item.asDouble.value;
+      iSign = 1;
+   }
+   else if( HB_IS_NUMINT( pItem2 ) )
+   {
+      nValue = HB_ITEM_GET_NUMINTRAW( pItem2 );
+      dValue = pItem1->item.asDouble.value;
+      iSign = -1;
+   }
+   else
+      return 0;
+
+   /* dValue is integral here (equal to a converted integer); out of the
+    * HB_MAXINT range it can only be HB_VMLONG_MAX + 1
+    */
+   if( dValue >= -( double ) HB_VMLONG_MIN )
+      return -iSign;
+   else
+   {
+      HB_MAXINT nDouble = ( HB_MAXINT ) dValue;
+
+      return nValue < nDouble ? -iSign : ( nValue > nDouble ? iSign : 0 );
+   }
+}
+
 static void hb_vmAddInt( PHB_ITEM pResult, HB_LONG lAdd )
 {
    HB_TRACE( HB_TR_DEBUG, ( "hb_vmAddInt(%p,%ld)", ( void * ) pResult, lAdd ) );
@@ -3102,7 +3151,7 @@ static void hb_vmAddInt( PHB_ITEM pResult, HB_LONG lAdd )
    {
       HB_MAXINT nVal = HB_ITEM_GET_NUMINTRAW( pResult ), nResult;
 
-      nResult = nVal + lAdd;
+      nResult = HB_VM_ADDWRAP( nVal, lAdd );
 
       if( lAdd >= 0 ? nResult >= nVal : nResult < nVal )
       {
@@ -3290,7 +3339,7 @@ static void hb_vmPlus( PHB_ITEM pResult, PHB_ITEM pItem1, PHB_ITEM pItem2 )
    {
       HB_MAXINT nNumber1 = HB_ITEM_GET_NUMINTRAW( pItem1 );
       HB_MAXINT nNumber2 = HB_ITEM_GET_NUMINTRAW( pItem2 );
-      HB_MAXINT nResult = nNumber1 + nNumber2;
+      HB_MAXINT nResult = HB_VM_ADDWRAP( nNumber1, nNumber2 );
 
       if( HB_IS_COMPLEX( pResult ) )
          hb_itemClear( pResult );
@@ -3406,7 +3455,7 @@ static void hb_vmMinus( PHB_ITEM pResult, PHB_ITEM pItem1, PHB_ITEM pItem2 )
    {
       HB_MAXINT nNumber1 = HB_ITEM_GET_NUMINTRAW( pItem1 );
       HB_MAXINT nNumber2 = HB_ITEM_GET_NUMINTRAW( pItem2 );
-      HB_MAXINT nResult = nNumber1 - nNumber2;
+      HB_MAXINT nResult = HB_VM_SUBWRAP( nNumber1, nNumber2 );
 
       if( HB_IS_COMPLEX( pResult ) )
          hb_itemClear( pResult );
@@ -3984,8 +4033,10 @@ static void hb_vmExactlyEqual( void )
    }
    else if( HB_IS_NUMERIC( pItem1 ) && HB_IS_NUMERIC( pItem2 ) )
    {
-      pItem1->item.asLogical.value = ( HB_ITEM_GET_NUMDBLRAW( pItem1 ) ==
-                                       HB_ITEM_GET_NUMDBLRAW( pItem2 ) );
+      double dNumber1 = HB_ITEM_GET_NUMDBLRAW( pItem1 );
+      double dNumber2 = HB_ITEM_GET_NUMDBLRAW( pItem2 );
+
+      pItem1->item.asLogical.value = dNumber1 == dNumber2 && hb_vmNumTie( pItem1, pItem2 ) == 0;
       pItem1->type = HB_IT_LOGICAL;
       hb_stackDec();
    }
@@ -4111,8 +4162,10 @@ static void hb_vmEqual( void )
    }
    else if( HB_IS_NUMERIC( pItem1 ) && HB_IS_NUMERIC( pItem2 ) )
    {
-      pItem1->item.asLogical.value = ( HB_ITEM_GET_NUMDBLRAW( pItem1 ) ==
-                                       HB_ITEM_GET_NUMDBLRAW( pItem2 ) );
+      double dNumber1 = HB_ITEM_GET_NUMDBLRAW( pItem1 );
+      double dNumber2 = HB_ITEM_GET_NUMDBLRAW( pItem2 );
+
+      pItem1->item.asLogical.value = dNumber1 == dNumber2 && hb_vmNumTie( pItem1, pItem2 ) == 0;
       pItem1->type = HB_IT_LOGICAL;
       hb_stackDec();
    }
@@ -4211,8 +4264,10 @@ static void hb_vmNotEqual( void )
    }
    else if( HB_IS_NUMERIC( pItem1 ) && HB_IS_NUMERIC( pItem2 ) )
    {
-      pItem1->item.asLogical.value = ( HB_ITEM_GET_NUMDBLRAW( pItem1 ) !=
-                                       HB_ITEM_GET_NUMDBLRAW( pItem2 ) );
+      double dNumber1 = HB_ITEM_GET_NUMDBLRAW( pItem1 );
+      double dNumber2 = HB_ITEM_GET_NUMDBLRAW( pItem2 );
+
+      pItem1->item.asLogical.value = ! ( dNumber1 == dNumber2 && hb_vmNumTie( pItem1, pItem2 ) == 0 );
       pItem1->type = HB_IT_LOGICAL;
       hb_stackDec();
    }
@@ -4298,8 +4353,11 @@ static void hb_vmLess( void )
    }
    else if( HB_IS_NUMERIC( pItem1 ) && HB_IS_NUMERIC( pItem2 ) )
    {
-      pItem1->item.asLogical.value = ( HB_ITEM_GET_NUMDBLRAW( pItem1 ) <
-                                       HB_ITEM_GET_NUMDBLRAW( pItem2 ) );
+      double dNumber1 = HB_ITEM_GET_NUMDBLRAW( pItem1 );
+      double dNumber2 = HB_ITEM_GET_NUMDBLRAW( pItem2 );
+
+      pItem1->item.asLogical.value = dNumber1 < dNumber2 ||
+                                     ( dNumber1 == dNumber2 && hb_vmNumTie( pItem1, pItem2 ) < 0 );
       pItem1->type = HB_IT_LOGICAL;
       hb_stackDec();
    }
@@ -4368,8 +4426,11 @@ static void hb_vmLessEqual( void )
    }
    else if( HB_IS_NUMERIC( pItem1 ) && HB_IS_NUMERIC( pItem2 ) )
    {
-      pItem1->item.asLogical.value = ( HB_ITEM_GET_NUMDBLRAW( pItem1 ) <=
-                                       HB_ITEM_GET_NUMDBLRAW( pItem2 ) );
+      double dNumber1 = HB_ITEM_GET_NUMDBLRAW( pItem1 );
+      double dNumber2 = HB_ITEM_GET_NUMDBLRAW( pItem2 );
+
+      pItem1->item.asLogical.value = dNumber1 < dNumber2 ||
+                                     ( dNumber1 == dNumber2 && hb_vmNumTie( pItem1, pItem2 ) <= 0 );
       pItem1->type = HB_IT_LOGICAL;
       hb_stackDec();
    }
@@ -4438,8 +4499,11 @@ static void hb_vmGreater( void )
    }
    else if( HB_IS_NUMERIC( pItem1 ) && HB_IS_NUMERIC( pItem2 ) )
    {
-      pItem1->item.asLogical.value = ( HB_ITEM_GET_NUMDBLRAW( pItem1 ) >
-                                       HB_ITEM_GET_NUMDBLRAW( pItem2 ) );
+      double dNumber1 = HB_ITEM_GET_NUMDBLRAW( pItem1 );
+      double dNumber2 = HB_ITEM_GET_NUMDBLRAW( pItem2 );
+
+      pItem1->item.asLogical.value = dNumber1 > dNumber2 ||
+                                     ( dNumber1 == dNumber2 && hb_vmNumTie( pItem1, pItem2 ) > 0 );
       pItem1->type = HB_IT_LOGICAL;
       hb_stackDec();
    }
@@ -4508,8 +4572,11 @@ static void hb_vmGreaterEqual( void )
    }
    else if( HB_IS_NUMERIC( pItem1 ) && HB_IS_NUMERIC( pItem2 ) )
    {
-      pItem1->item.asLogical.value = ( HB_ITEM_GET_NUMDBLRAW( pItem1 ) >=
-                                       HB_ITEM_GET_NUMDBLRAW( pItem2 ) );
+      double dNumber1 = HB_ITEM_GET_NUMDBLRAW( pItem1 );
+      double dNumber2 = HB_ITEM_GET_NUMDBLRAW( pItem2 );
+
+      pItem1->item.asLogical.value = dNumber1 > dNumber2 ||
+                                     ( dNumber1 == dNumber2 && hb_vmNumTie( pItem1, pItem2 ) >= 0 );
       pItem1->type = HB_IT_LOGICAL;
       hb_stackDec();
    }
