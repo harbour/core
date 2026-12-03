@@ -236,6 +236,33 @@ void hb_threadExit( void )
 }
 #endif /* HB_MT_VM */
 
+/* <nTimeOut> in seconds -> milliseconds for a timed wait: 0 for none (or
+ * not positive), never HB_THREAD_INFINITE_WAIT and never wrapped around
+ * (a long timeout of a 32-bit HB_ULONG became a short one or infinite)
+ */
+static HB_ULONG hb_threadTimeOutParam( int iParam )
+{
+   double dTimeOut = hb_parnd( iParam ) * 1000;
+
+   if( dTimeOut <= 0 )
+      return 0;
+   if( dTimeOut >= ( double ) ( HB_THREAD_INFINITE_WAIT - 1 ) )
+      return HB_THREAD_INFINITE_WAIT - 1;
+   return dTimeOut < 1 ? 1 : ( HB_ULONG ) dTimeOut;
+}
+
+#if defined( HB_MT_VM ) && ! defined( HB_PTHREAD_API )
+/* milliseconds left until nEnd (hb_timerGet() time), 0 when it is over:
+ * a timed wait goes on after a wake up that another thread took first
+ */
+static HB_ULONG hb_threadTimeLeft( HB_MAXUINT nEnd )
+{
+   HB_MAXUINT nNow = hb_timerGet();
+
+   return nNow < nEnd ? ( HB_ULONG ) ( nEnd - nNow ) : 0;
+}
+#endif
+
 void hb_threadReleaseCPU( void )
 {
    /*
@@ -1542,10 +1569,7 @@ HB_FUNC( HB_THREADWAIT )
       HB_BOOL fAll;
 
       if( HB_ISNUM( 2 ) )
-      {
-         double dTimeOut = hb_parnd( 2 );
-         ulMilliSec = dTimeOut > 0 ? ( HB_ULONG ) ( dTimeOut * 1000 ) : 0;
-      }
+         ulMilliSec = hb_threadTimeOutParam( 2 );
 
       fAll = hb_parl( 3 );
 
@@ -1962,19 +1986,25 @@ HB_BOOL hb_threadMutexSyncWait( PHB_ITEM pItemMtx, HB_ULONG ulMilliSec,
             }
 #  else
             {
-               /* TODO: on some platforms HB_COND_SIGNAL() may wake up more then
-                *       one thread so we should use while loop to check if wait
-                *       condition is true.
+               /* a wake up does not mean a signal is left (another thread
+                * may take it first): wait again for the rest of the time
                 */
+               HB_MAXUINT nEnd = hb_timerGet() + ulMilliSec;
+
+               do
+               {
 #     if defined( HB_TASK_THREAD )
-               hb_taskWait( &pMutex->cond_w, &pMutex->mutex, ulMilliSec );
+                  hb_taskWait( &pMutex->cond_w, &pMutex->mutex, ulMilliSec );
 #     elif defined( HB_COND_HARBOUR_SUPPORT )
-               _hb_thread_cond_wait( &pMutex->cond_w, &pMutex->mutex, ulMilliSec );
+                  _hb_thread_cond_wait( &pMutex->cond_w, &pMutex->mutex, ulMilliSec );
 #     else
-               HB_CRITICAL_UNLOCK( pMutex->mutex );
-               ( void ) HB_COND_TIMEDWAIT( pMutex->cond_w, ulMilliSec );
-               HB_CRITICAL_LOCK( pMutex->mutex );
+                  HB_CRITICAL_UNLOCK( pMutex->mutex );
+                  ( void ) HB_COND_TIMEDWAIT( pMutex->cond_w, ulMilliSec );
+                  HB_CRITICAL_LOCK( pMutex->mutex );
 #     endif
+               }
+               while( pMutex->syncsignals == 0 &&
+                      ( ulMilliSec = hb_threadTimeLeft( nEnd ) ) != 0 );
             }
 #  endif
             pMutex->waiters--;
@@ -2160,25 +2190,28 @@ HB_BOOL hb_threadMutexTimedLock( PHB_ITEM pItem, HB_ULONG ulMilliSec )
             while( pMutex->lock_count != 0 );
             pMutex->lockers--;
 #  else
-            /* TODO: on some platforms HB_COND_SIGNAL() may wake up more then
-             *       one thread so we should use while loop to check if wait
-             *       condition is true.
+            /* the mutex may be taken again by another thread before this
+             * one wakes up: wait again for the rest of the time (as the
+             * loop above), not give up before the timeout
              */
+            HB_MAXUINT nEnd = hb_timerGet() + ulMilliSec;
+
+            pMutex->lockers++;
+            do
+            {
 #     if defined( HB_TASK_THREAD )
-            pMutex->lockers++;
-            hb_taskWait( &pMutex->cond_l, &pMutex->mutex, ulMilliSec );
-            pMutex->lockers--;
+               hb_taskWait( &pMutex->cond_l, &pMutex->mutex, ulMilliSec );
 #     elif defined( HB_COND_HARBOUR_SUPPORT )
-            pMutex->lockers++;
-            _hb_thread_cond_wait( &pMutex->cond_l, &pMutex->mutex, ulMilliSec );
-            pMutex->lockers--;
+               _hb_thread_cond_wait( &pMutex->cond_l, &pMutex->mutex, ulMilliSec );
 #     else
-            pMutex->lockers++;
-            HB_CRITICAL_UNLOCK( pMutex->mutex );
-            ( void ) HB_COND_TIMEDWAIT( pMutex->cond_l, ulMilliSec );
-            HB_CRITICAL_LOCK( pMutex->mutex );
-            pMutex->lockers--;
+               HB_CRITICAL_UNLOCK( pMutex->mutex );
+               ( void ) HB_COND_TIMEDWAIT( pMutex->cond_l, ulMilliSec );
+               HB_CRITICAL_LOCK( pMutex->mutex );
 #     endif
+            }
+            while( pMutex->lock_count != 0 &&
+                   ( ulMilliSec = hb_threadTimeLeft( nEnd ) ) != 0 );
+            pMutex->lockers--;
 #  endif
          }
          if( pMutex->lock_count == 0 )
@@ -2510,19 +2543,26 @@ PHB_ITEM hb_threadMutexTimedSubscribe( PHB_ITEM pItem, HB_ULONG ulMilliSec, HB_B
          }
 #  else
          {
-            /* TODO: on some platforms HB_COND_SIGNAL() may wake up more then
-             *       one thread so we should use while loop to check if wait
-             *       condition is true.
+            /* another subscriber may take the event first: wait again for
+             * the rest of the time (as the loop above)
              */
+            HB_MAXUINT nEnd = hb_timerGet() + ulMilliSec;
+
+            do
+            {
 #     if defined( HB_TASK_THREAD )
-            hb_taskWait( &pMutex->cond_w, &pMutex->mutex, ulMilliSec );
+               hb_taskWait( &pMutex->cond_w, &pMutex->mutex, ulMilliSec );
 #     elif defined( HB_COND_HARBOUR_SUPPORT )
-            _hb_thread_cond_wait( &pMutex->cond_w, &pMutex->mutex, ulMilliSec );
+               _hb_thread_cond_wait( &pMutex->cond_w, &pMutex->mutex, ulMilliSec );
 #     else
-            HB_CRITICAL_UNLOCK( pMutex->mutex );
-            ( void ) HB_COND_TIMEDWAIT( pMutex->cond_w, ulMilliSec );
-            HB_CRITICAL_LOCK( pMutex->mutex );
+               HB_CRITICAL_UNLOCK( pMutex->mutex );
+               ( void ) HB_COND_TIMEDWAIT( pMutex->cond_w, ulMilliSec );
+               HB_CRITICAL_LOCK( pMutex->mutex );
 #     endif
+            }
+            while( ( ! pMutex->events || hb_arrayLen( pMutex->events ) == 0 ) &&
+                   hb_vmRequestQuery() == 0 &&
+                   ( ulMilliSec = hb_threadTimeLeft( nEnd ) ) != 0 );
          }
 #  endif
          pMutex->waiters--;
@@ -2596,13 +2636,7 @@ HB_FUNC( HB_MUTEXLOCK )
    {
       HB_STACK_TLS_PRELOAD
       if( HB_ISNUM( 2 ) )
-      {
-         HB_ULONG ulMilliSec = 0;
-         double dTimeOut = hb_parnd( 2 );
-         if( dTimeOut > 0 )
-            ulMilliSec = ( HB_ULONG ) ( dTimeOut * 1000 );
-         hb_retl( hb_threadMutexTimedLock( pItem, ulMilliSec ) );
-      }
+         hb_retl( hb_threadMutexTimedLock( pItem, hb_threadTimeOutParam( 2 ) ) );
       else
          hb_retl( hb_threadMutexLock( pItem ) );
    }
@@ -2645,13 +2679,7 @@ HB_FUNC( HB_MUTEXSUBSCRIBE )
       PHB_ITEM pResult;
 
       if( HB_ISNUM( 2 ) )
-      {
-         HB_ULONG ulMilliSec = 0;
-         double dTimeOut = hb_parnd( 2 );
-         if( dTimeOut > 0 )
-            ulMilliSec = ( HB_ULONG ) ( dTimeOut * 1000 );
-         pResult = hb_threadMutexTimedSubscribe( pItem, ulMilliSec, HB_FALSE );
-      }
+         pResult = hb_threadMutexTimedSubscribe( pItem, hb_threadTimeOutParam( 2 ), HB_FALSE );
       else
          pResult = hb_threadMutexSubscribe( pItem, HB_FALSE );
 
@@ -2676,13 +2704,7 @@ HB_FUNC( HB_MUTEXSUBSCRIBENOW )
       PHB_ITEM pResult;
 
       if( HB_ISNUM( 2 ) )
-      {
-         HB_ULONG ulMilliSec = 0;
-         double dTimeOut = hb_parnd( 2 );
-         if( dTimeOut > 0 )
-            ulMilliSec = ( HB_ULONG ) ( dTimeOut * 1000 );
-         pResult = hb_threadMutexTimedSubscribe( pItem, ulMilliSec, HB_TRUE );
-      }
+         pResult = hb_threadMutexTimedSubscribe( pItem, hb_threadTimeOutParam( 2 ), HB_TRUE );
       else
          pResult = hb_threadMutexSubscribe( pItem, HB_TRUE );
 
