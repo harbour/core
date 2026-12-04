@@ -1100,6 +1100,28 @@ PHB_EXPR hb_compExprReduceIN( PHB_EXPR pSelf, HB_COMP_DECL )
    return pSelf;
 }
 
+/* an integer and a double compared exactly (as the VM does): -1, 0 or 1 as
+ * pLeft is less than, equal to or greater than pRight, 2 when one is NaN
+ */
+static int hb_compExprNumCmp( PHB_EXPR pLeft, PHB_EXPR pRight )
+{
+   int iCmp;
+
+   if( pLeft->value.asNum.NumType == HB_ET_LONG )
+      return hb_numCmpIntDbl( pLeft->value.asNum.val.l, pRight->value.asNum.val.d );
+
+   iCmp = hb_numCmpIntDbl( pRight->value.asNum.val.l, pLeft->value.asNum.val.d );
+   return iCmp == 2 ? 2 : -iCmp;
+}
+
+/* pLeft <= pRight (iOr -1) or pLeft >= pRight (iOr 1); NaN is neither */
+static HB_BOOL hb_compExprNumCmpIs( PHB_EXPR pLeft, PHB_EXPR pRight, int iOr )
+{
+   int iCmp = hb_compExprNumCmp( pLeft, pRight );
+
+   return iCmp == 0 || iCmp == iOr;
+}
+
 PHB_EXPR hb_compExprReduceNE( PHB_EXPR pSelf, HB_COMP_DECL )
 {
    PHB_EXPR pLeft, pRight;
@@ -1158,10 +1180,7 @@ PHB_EXPR hb_compExprReduceNE( PHB_EXPR pSelf, HB_COMP_DECL )
                   bResult = ( pLeft->value.asNum.val.d != pRight->value.asNum.val.d );
                   break;
                default:
-                  if( pLeft->value.asNum.NumType == HB_ET_LONG )
-                     bResult = ( pLeft->value.asNum.val.l != pRight->value.asNum.val.d );
-                  else
-                     bResult = ( pLeft->value.asNum.val.d != pRight->value.asNum.val.l );
+                  bResult = hb_compExprNumCmp( pLeft, pRight ) != 0;
                   break;
             }
             HB_COMP_EXPR_FREE( pLeft );
@@ -1315,10 +1334,7 @@ PHB_EXPR hb_compExprReduceGE( PHB_EXPR pSelf, HB_COMP_DECL )
                   bResult = ( pLeft->value.asNum.val.d >= pRight->value.asNum.val.d );
                   break;
                default:
-                  if( pLeft->value.asNum.NumType == HB_ET_LONG )
-                     bResult = ( pLeft->value.asNum.val.l >= pRight->value.asNum.val.d );
-                  else
-                     bResult = ( pLeft->value.asNum.val.d >= pRight->value.asNum.val.l );
+                  bResult = hb_compExprNumCmpIs( pLeft, pRight, 1 );
                   break;
             }
             HB_COMP_EXPR_FREE( pLeft );
@@ -1402,10 +1418,7 @@ PHB_EXPR hb_compExprReduceLE( PHB_EXPR pSelf, HB_COMP_DECL )
                   bResult = ( pLeft->value.asNum.val.d <= pRight->value.asNum.val.d );
                   break;
                default:
-                  if( pLeft->value.asNum.NumType == HB_ET_LONG )
-                     bResult = ( pLeft->value.asNum.val.l <= pRight->value.asNum.val.d );
-                  else
-                     bResult = ( pLeft->value.asNum.val.d <= pRight->value.asNum.val.l );
+                  bResult = hb_compExprNumCmpIs( pLeft, pRight, -1 );
                   break;
             }
             HB_COMP_EXPR_FREE( pLeft );
@@ -1489,10 +1502,7 @@ PHB_EXPR hb_compExprReduceGT( PHB_EXPR pSelf, HB_COMP_DECL )
                   bResult = ( pLeft->value.asNum.val.d > pRight->value.asNum.val.d );
                   break;
                default:
-                  if( pLeft->value.asNum.NumType == HB_ET_LONG )
-                     bResult = ( pLeft->value.asNum.val.l > pRight->value.asNum.val.d );
-                  else
-                     bResult = ( pLeft->value.asNum.val.d > pRight->value.asNum.val.l );
+                  bResult = hb_compExprNumCmp( pLeft, pRight ) == 1;
                   break;
             }
             HB_COMP_EXPR_FREE( pLeft );
@@ -1576,10 +1586,7 @@ PHB_EXPR hb_compExprReduceLT( PHB_EXPR pSelf, HB_COMP_DECL )
                   bResult = ( pLeft->value.asNum.val.d < pRight->value.asNum.val.d );
                   break;
                default:
-                  if( pLeft->value.asNum.NumType == HB_ET_LONG )
-                     bResult = ( pLeft->value.asNum.val.l < pRight->value.asNum.val.d );
-                  else
-                     bResult = ( pLeft->value.asNum.val.d < pRight->value.asNum.val.l );
+                  bResult = hb_compExprNumCmp( pLeft, pRight ) == -1;
                   break;
             }
             HB_COMP_EXPR_FREE( pLeft );
@@ -1689,10 +1696,7 @@ PHB_EXPR hb_compExprReduceEQ( PHB_EXPR pSelf, HB_COMP_DECL )
                   bResult = ( pLeft->value.asNum.val.d == pRight->value.asNum.val.d );
                   break;
                default:
-                  if( pLeft->value.asNum.NumType == HB_ET_LONG )
-                     bResult = ( pLeft->value.asNum.val.l == pRight->value.asNum.val.d );
-                  else
-                     bResult = ( pLeft->value.asNum.val.d == pRight->value.asNum.val.l );
+                  bResult = hb_compExprNumCmp( pLeft, pRight ) == 0;
                   break;
             }
             HB_COMP_EXPR_FREE( pLeft );
@@ -2604,12 +2608,7 @@ HB_BOOL hb_compExprReduceMIN( PHB_EXPR pSelf, HB_COMP_DECL )
                break;
 
             default:
-               if( pFirst->value.asNum.NumType == HB_ET_DOUBLE )
-                  pExpr = ( pFirst->value.asNum.val.d <= ( double ) pNext->value.asNum.val.l ) ?
-                          pFirst : pNext;
-               else
-                  pExpr = ( ( double ) pFirst->value.asNum.val.l <= pNext->value.asNum.val.d ) ?
-                          pFirst : pNext;
+               pExpr = hb_compExprNumCmpIs( pFirst, pNext, -1 ) ? pFirst : pNext;
          }
       }
       else if( pFirst->ExprType == HB_ET_DATE )
@@ -2690,12 +2689,7 @@ HB_BOOL hb_compExprReduceMAX( PHB_EXPR pSelf, HB_COMP_DECL )
                break;
 
             default:
-               if( pFirst->value.asNum.NumType == HB_ET_DOUBLE )
-                  pExpr = ( pFirst->value.asNum.val.d >= ( double ) pNext->value.asNum.val.l ) ?
-                          pFirst : pNext;
-               else
-                  pExpr = ( ( double ) pFirst->value.asNum.val.l >= pNext->value.asNum.val.d ) ?
-                          pFirst : pNext;
+               pExpr = hb_compExprNumCmpIs( pFirst, pNext, 1 ) ? pFirst : pNext;
          }
       }
       else if( pFirst->ExprType == HB_ET_DATE )

@@ -571,13 +571,12 @@ HB_FUNC( HB_HSCAN )
       }
       else if( HB_IS_NUMERIC( pValue ) )
       {
-         double dValue = hb_itemGetND( pValue );
          while( nCount-- )
          {
             PHB_ITEM pItem = hb_hashGetValueAt( pHash, nStart );
             if( pItem )
             {
-               if( HB_IS_NUMERIC( pItem ) && hb_itemGetND( pItem ) == dValue )
+               if( HB_IS_NUMERIC( pItem ) && hb_itemNumCmp( pItem, pValue ) == 0 )
                {
                   fFound = HB_TRUE;
                   break;

@@ -1085,13 +1085,11 @@ HB_SIZE hb_arrayScan( PHB_ITEM pArray, PHB_ITEM pValue, HB_SIZE * pnStart, HB_SI
             }
             else if( HB_IS_NUMERIC( pValue ) )
             {
-               double dValue = hb_itemGetND( pValue );
-
                do
                {
                   PHB_ITEM pItem = pBaseArray->pItems + nStart++;
 
-                  if( HB_IS_NUMERIC( pItem ) && hb_itemGetND( pItem ) == dValue )
+                  if( HB_IS_NUMERIC( pItem ) && hb_itemNumCmp( pItem, pValue ) == 0 )
                      return nStart;
                }
                while( --nCount > 0 );
@@ -1265,13 +1263,11 @@ HB_SIZE hb_arrayRevScan( PHB_ITEM pArray, PHB_ITEM pValue, HB_SIZE * pnStart, HB
             }
             else if( HB_IS_NUMERIC( pValue ) )
             {
-               double dValue = hb_itemGetND( pValue );
-
                do
                {
                   PHB_ITEM pItem = pBaseArray->pItems + nStart;
 
-                  if( HB_IS_NUMERIC( pItem ) && hb_itemGetND( pItem ) == dValue )
+                  if( HB_IS_NUMERIC( pItem ) && hb_itemNumCmp( pItem, pValue ) == 0 )
                      return nStart + 1;
                }
                while( --nCount && nStart-- );

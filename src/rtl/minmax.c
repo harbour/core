@@ -70,10 +70,9 @@ HB_FUNC( MAX )
       }
       else if( HB_IS_NUMERIC( p1 ) && HB_IS_NUMERIC( p2 ) )
       {
-         double d1 = hb_itemGetND( p1 );
-         double d2 = hb_itemGetND( p2 );
+         int iCmp = hb_itemNumCmp( p1, p2 );
 
-         if( d1 >= d2 )
+         if( iCmp == 0 || iCmp == 1 )
             hb_itemReturn( p1 );
          else
             hb_itemReturn( p2 );
@@ -131,10 +130,9 @@ HB_FUNC( MIN )
       }
       else if( HB_IS_NUMERIC( p1 ) && HB_IS_NUMERIC( p2 ) )
       {
-         double d1 = hb_itemGetND( p1 );
-         double d2 = hb_itemGetND( p2 );
+         int iCmp = hb_itemNumCmp( p1, p2 );
 
-         if( d1 <= d2 )
+         if( iCmp == 0 || iCmp == -1 )
             hb_itemReturn( p1 );
          else
             hb_itemReturn( p2 );
