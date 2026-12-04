@@ -7,6 +7,23 @@
    Entries may not always be in chronological/commit order.
    See license at the end of file. */
 
+2026-12-04 20:30 UTC+0100 Srdjan Dragojlovic
+  * src/vm/hashes.c
+    % deleting a key of a hash with HB_HASH_KEEPORDER (the default) moved
+      every following pair and renumbered the whole sort order, so each
+      deletion was O(n) with a large constant: deleting half of 200000
+      keys took over three minutes. Now the deleted pair becomes a hole
+      (NIL key) and only its entry of the sort order is removed; the
+      holes are packed before any function which uses or returns
+      positions (hb_HKeyAt(), hb_HPos(), hb_HScan(), FOR EACH, hb_HKeys(),
+      clone, merge, serialization ...), before the pair array would grow
+      and when there are more holes than pairs, so positions and the
+      order of the pairs are the same as before. Hashes without
+      HB_HASH_KEEPORDER are deleted from as before
+  * utils/hbtest/rt_misc.prg
+    + hash tests: deleting, positions, adding after deleting, FOR EACH
+      deleting, merge, clone, serialization, sort, case, no keep order
+
 2026-12-02 16:04 UTC+0200 Aleksander Czajczynski (hb fki.pl)
   * include/hbver.ch
     + add new HB_VERSION_INTWIDTH constant
