@@ -3097,6 +3097,12 @@ void hb_vmExecute( const HB_BYTE * pCode, PHB_SYMB pSymbols )
 #define HB_VM_ADDFITS( a, b )  ( ( b ) >= 0 ? ( a ) <= HB_VMLONG_MAX - ( b ) : ( a ) >= HB_VMLONG_MIN - ( b ) )
 #define HB_VM_SUBFITS( a, b )  ( ( b ) <= 0 ? ( a ) <= HB_VMLONG_MAX + ( b ) : ( a ) >= HB_VMLONG_MIN + ( b ) )
 
+/* iCmp of hb_numCmpIntDbl() is 0 or iOr (<=, >=; NaN is neither) */
+static HB_BOOL hb_vmNumCmpIs( int iCmp, int iOr )
+{
+   return iCmp == 0 || iCmp == iOr;
+}
+
 /* order of two numbers which are equal as doubles when one of them is an
  * integer: a double has 53 bits of mantissa, so 2^53 + 1 and 2^53.0 or
  * HB_VMLONG_MAX and 2^63.0 were equal (FOR n := HB_VMLONG_MAX - 1 TO
@@ -3126,17 +3132,7 @@ static int hb_vmNumTie( PHB_ITEM pItem1, PHB_ITEM pItem2 )
    else
       return 0;
 
-   /* dValue is integral here (equal to a converted integer); out of the
-    * HB_MAXINT range it can only be HB_VMLONG_MAX + 1
-    */
-   if( dValue >= -( double ) HB_VMLONG_MIN )
-      return -iSign;
-   else
-   {
-      HB_MAXINT nDouble = ( HB_MAXINT ) dValue;
-
-      return nValue < nDouble ? -iSign : ( nValue > nDouble ? iSign : 0 );
-   }
+   return iSign * hb_numCmpIntDbl( nValue, dValue );
 }
 
 static void hb_vmAddInt( PHB_ITEM pResult, HB_LONG lAdd )
@@ -10495,7 +10491,7 @@ HB_BOOL hb_xvmEqualInt( HB_LONG lValue )
    }
    else if( HB_IS_DOUBLE( pItem ) )
    {
-      pItem->item.asLogical.value = pItem->item.asDouble.value == ( double ) lValue;
+      pItem->item.asLogical.value = hb_numCmpIntDbl( ( HB_MAXINT ) lValue, pItem->item.asDouble.value ) == 0;
       pItem->type = HB_IT_LOGICAL;
    }
    else if( HB_IS_NIL( pItem ) )
@@ -10553,7 +10549,7 @@ HB_BOOL hb_xvmEqualIntIs( HB_LONG lValue, HB_BOOL * pfValue )
    }
    else if( HB_IS_DOUBLE( pItem ) )
    {
-      *pfValue = pItem->item.asDouble.value == ( double ) lValue;
+      *pfValue = hb_numCmpIntDbl( ( HB_MAXINT ) lValue, pItem->item.asDouble.value ) == 0;
       hb_stackDec();
    }
    else if( HB_IS_NIL( pItem ) )
@@ -10624,7 +10620,7 @@ HB_BOOL hb_xvmNotEqualInt( HB_LONG lValue )
    }
    else if( HB_IS_DOUBLE( pItem ) )
    {
-      pItem->item.asLogical.value = pItem->item.asDouble.value != ( double ) lValue;
+      pItem->item.asLogical.value = hb_numCmpIntDbl( ( HB_MAXINT ) lValue, pItem->item.asDouble.value ) != 0;
       pItem->type = HB_IT_LOGICAL;
    }
    else if( HB_IS_NIL( pItem ) )
@@ -10682,7 +10678,7 @@ HB_BOOL hb_xvmNotEqualIntIs( HB_LONG lValue, HB_BOOL * pfValue )
    }
    else if( HB_IS_DOUBLE( pItem ) )
    {
-      *pfValue = pItem->item.asDouble.value != ( double ) lValue;
+      *pfValue = hb_numCmpIntDbl( ( HB_MAXINT ) lValue, pItem->item.asDouble.value ) != 0;
       hb_stackDec();
    }
    else if( HB_IS_NIL( pItem ) )
@@ -10753,7 +10749,7 @@ HB_BOOL hb_xvmLessThenInt( HB_LONG lValue )
    }
    else if( HB_IS_DOUBLE( pItem ) )
    {
-      pItem->item.asLogical.value = pItem->item.asDouble.value < ( double ) lValue;
+      pItem->item.asLogical.value = hb_numCmpIntDbl( ( HB_MAXINT ) lValue, pItem->item.asDouble.value ) == 1;
       pItem->type = HB_IT_LOGICAL;
    }
    else if( hb_objHasOperator( pItem, HB_OO_OP_LESS ) )
@@ -10806,7 +10802,7 @@ HB_BOOL hb_xvmLessThenIntIs( HB_LONG lValue, HB_BOOL * pfValue )
    }
    else if( HB_IS_DOUBLE( pItem ) )
    {
-      *pfValue = pItem->item.asDouble.value < ( double ) lValue;
+      *pfValue = hb_numCmpIntDbl( ( HB_MAXINT ) lValue, pItem->item.asDouble.value ) == 1;
       hb_stackDec();
    }
    else if( hb_objHasOperator( pItem, HB_OO_OP_LESS ) )
@@ -10872,7 +10868,7 @@ HB_BOOL hb_xvmLessEqualThenInt( HB_LONG lValue )
    }
    else if( HB_IS_DOUBLE( pItem ) )
    {
-      pItem->item.asLogical.value = pItem->item.asDouble.value <= ( double ) lValue;
+      pItem->item.asLogical.value = hb_vmNumCmpIs( hb_numCmpIntDbl( ( HB_MAXINT ) lValue, pItem->item.asDouble.value ), 1 );
       pItem->type = HB_IT_LOGICAL;
    }
    else if( hb_objHasOperator( pItem, HB_OO_OP_LESSEQUAL ) )
@@ -10925,7 +10921,7 @@ HB_BOOL hb_xvmLessEqualThenIntIs( HB_LONG lValue, HB_BOOL * pfValue )
    }
    else if( HB_IS_DOUBLE( pItem ) )
    {
-      *pfValue = pItem->item.asDouble.value <= ( double ) lValue;
+      *pfValue = hb_vmNumCmpIs( hb_numCmpIntDbl( ( HB_MAXINT ) lValue, pItem->item.asDouble.value ), 1 );
       hb_stackDec();
    }
    else if( hb_objHasOperator( pItem, HB_OO_OP_LESSEQUAL ) )
@@ -10991,7 +10987,7 @@ HB_BOOL hb_xvmGreaterThenInt( HB_LONG lValue )
    }
    else if( HB_IS_DOUBLE( pItem ) )
    {
-      pItem->item.asLogical.value = pItem->item.asDouble.value > ( double ) lValue;
+      pItem->item.asLogical.value = hb_numCmpIntDbl( ( HB_MAXINT ) lValue, pItem->item.asDouble.value ) == -1;
       pItem->type = HB_IT_LOGICAL;
    }
    else if( hb_objHasOperator( pItem, HB_OO_OP_GREATER ) )
@@ -11044,7 +11040,7 @@ HB_BOOL hb_xvmGreaterThenIntIs( HB_LONG lValue, HB_BOOL * pfValue )
    }
    else if( HB_IS_DOUBLE( pItem ) )
    {
-      *pfValue = pItem->item.asDouble.value > ( double ) lValue;
+      *pfValue = hb_numCmpIntDbl( ( HB_MAXINT ) lValue, pItem->item.asDouble.value ) == -1;
       hb_stackDec();
    }
    else if( hb_objHasOperator( pItem, HB_OO_OP_GREATER ) )
@@ -11110,7 +11106,7 @@ HB_BOOL hb_xvmGreaterEqualThenInt( HB_LONG lValue )
    }
    else if( HB_IS_DOUBLE( pItem ) )
    {
-      pItem->item.asLogical.value = pItem->item.asDouble.value >= ( double ) lValue;
+      pItem->item.asLogical.value = hb_vmNumCmpIs( hb_numCmpIntDbl( ( HB_MAXINT ) lValue, pItem->item.asDouble.value ), -1 );
       pItem->type = HB_IT_LOGICAL;
    }
    else if( hb_objHasOperator( pItem, HB_OO_OP_GREATEREQUAL ) )
@@ -11163,7 +11159,7 @@ HB_BOOL hb_xvmGreaterEqualThenIntIs( HB_LONG lValue, HB_BOOL * pfValue )
    }
    else if( HB_IS_DOUBLE( pItem ) )
    {
-      *pfValue = pItem->item.asDouble.value >= ( double ) lValue;
+      *pfValue = hb_vmNumCmpIs( hb_numCmpIntDbl( ( HB_MAXINT ) lValue, pItem->item.asDouble.value ), -1 );
       hb_stackDec();
    }
    else if( hb_objHasOperator( pItem, HB_OO_OP_GREATEREQUAL ) )

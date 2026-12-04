@@ -94,7 +94,7 @@ static HB_BOOL hb_itemIsLess( PHB_BASEARRAY pBaseArray, PHB_ITEM pBlock,
          to avoid precision lose in 64-bit integer to double conversion */
       return hb_itemGetNInt( pItem1 ) < hb_itemGetNInt( pItem2 );
    else if( HB_IS_NUMERIC( pItem1 ) && HB_IS_NUMERIC( pItem2 ) )
-      return hb_itemGetND( pItem1 ) < hb_itemGetND( pItem2 );
+      return hb_itemNumCmp( pItem1, pItem2 ) == -1;
    else if( HB_IS_TIMESTAMP( pItem1 ) && HB_IS_TIMESTAMP( pItem2 ) )
    {
       long lDate1, lTime1, lDate2, lTime2;

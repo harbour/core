@@ -720,6 +720,21 @@ PROCEDURE Main_MATH()
    HBTEST TCmp( -9223372036854775807 - 1, -9223372036854775808.0 ) IS "=LG"
    HBTEST TCmp( 1, 1.5 )                                      IS "#<L"
    HBTEST TCmp( 2, 2.0 )                                      IS "=LG"
+   /* the same with a constant on one side (hb_xvm*IntIs() with -gc3),
+      folded at compile time, by the macro compiler and in the RTL */
+   HBTEST TCmpK( 9007199254740992.0 )                         IS "#<L"
+   HBTEST TCmpK( 9007199254740994.0 )                         IS "#>G"
+   HBTEST 9007199254740993 == 9007199254740992.0              IS .F.
+   HBTEST 9007199254740993 != 9007199254740992.0              IS .T.
+   HBTEST 9007199254740992.0 < 9007199254740993               IS .T.
+   HBTEST 9007199254740992.0 >= 9007199254740993              IS .F.
+   HBTEST 9007199254740993 <= 9007199254740992.0              IS .F.
+   HBTEST 9007199254740993 > 9007199254740992.0               IS .T.
+   HBTEST hb_ntos( Max( 9007199254740993, 9007199254740992.0 ) ) IS "9007199254740993"
+   HBTEST hb_ntos( Min( 9007199254740993, 9007199254740992.0 ) ) IS "9007199254740992.0"
+   HBTEST &( "9007199254740993 == 9007199254740992.0" )       IS .F.
+   HBTEST &( "9007199254740992.0 < 9007199254740993" )        IS .T.
+   HBTEST TRtlCmp( 9007199254740993, 9007199254740992.0 )     IS "9007199254740993 9007199254740992.0 9007199254740992.0 0 0"
    /* FOR up to the largest integer ends: the counter becomes 2^63 */
    HBTEST TForMax( 9223372036854775807 )                      IS 3
    /* the same in preprocessor #if expressions */
@@ -773,6 +788,18 @@ STATIC FUNCTION TCmp( n1, n2 )
    RETURN iif( n1 == n2, "=", "" ) + iif( n1 != n2, "#", "" ) + ;
           iif( n1 < n2, "<", "" ) + iif( n1 <= n2, "L", "" ) + ;
           iif( n1 > n2, ">", "" ) + iif( n1 >= n2, "G", "" )
+
+STATIC FUNCTION TCmpK( d )
+   RETURN iif( d == 9007199254740993, "=", "" ) + iif( d != 9007199254740993, "#", "" ) + ;
+          iif( d < 9007199254740993, "<", "" ) + iif( d <= 9007199254740993, "L", "" ) + ;
+          iif( d > 9007199254740993, ">", "" ) + iif( d >= 9007199254740993, "G", "" )
+
+/* Max(), Min(), the first of ASort() and AScan() both ways */
+STATIC FUNCTION TRtlCmp( n, d )
+   LOCAL a := { n, d }
+   ASort( a )
+   RETURN hb_ntos( Max( n, d ) ) + " " + hb_ntos( Min( n, d ) ) + " " + hb_ntos( a[ 1 ] ) + " " + ;
+          hb_ntos( AScan( { n }, d ) ) + " " + hb_ntos( AScan( { d }, n ) )
 
 STATIC FUNCTION TForMax( nMax )
    LOCAL n, nCount := 0
