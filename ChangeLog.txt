@@ -7,6 +7,21 @@
    Entries may not always be in chronological/commit order.
    See license at the end of file. */
 
+2026-12-04 20:30 UTC+0100 Srdjan Dragojlovic
+  * src/vm/hvm.c
+    % pushing a local variable (HB_P_PUSHLOCAL, HB_P_PUSHLOCALNEAR,
+      HB_P_LOCALINCPUSH, hb_xvmPushLocal() with -gc3) copies a simple
+      value (number, date, timestamp, logical, NIL) in place instead of
+      calling hb_itemCopy(), which is in another file and cannot be
+      inlined; popping a simple value into a local variable holding a
+      simple value (HB_P_POPLOCAL, HB_P_POPLOCALNEAR) likewise skips
+      hb_itemMoveToRef(); strings, arrays, objects, codeblocks and
+      references go the same way as before.
+      Measured on Linux x86_64 (gcc, the best of 6 runs): with pcode a
+      numeric loop with local variables runs 7 % and function calls 8 %
+      faster; with -gc3 function calls 17 %, array access and IF 13 %
+      faster
+
 2026-12-02 16:04 UTC+0200 Aleksander Czajczynski (hb fki.pl)
   * include/hbver.ch
     + add new HB_VERSION_INTWIDTH constant
