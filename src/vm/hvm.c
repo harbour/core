@@ -154,6 +154,7 @@ static void    hb_vmPushBlockShort( const HB_BYTE * pCode, PHB_SYMB pSymbols, HB
 static void    hb_vmPushMacroBlock( const HB_BYTE * pCode, HB_SIZE nSize, HB_USHORT usParams ); /* creates a macro-compiled codeblock */
 static void    hb_vmPushDoubleConst( double dNumber, int iWidth, int iDec ); /* Pushes a double constant (pcode) */
 static void    hb_vmPushLocal( int iLocal );       /* pushes the content of a local onto the stack */
+static HB_FORCEINLINE void hb_vmPushCopy( PHB_ITEM pItem ); /* pushes a copy of an item, a simple value in place */
 static void    hb_vmPushLocalByRef( int iLocal );  /* pushes a local by reference onto the stack */
 static void    hb_vmPushHBLong( HB_MAXINT nNumber ); /* pushes a HB_MAXINT number onto the stack */
 #if ! defined( HB_LONG_LONG_OFF )
@@ -2916,7 +2917,7 @@ void hb_vmExecute( const HB_BYTE * pCode, PHB_SYMB pSymbols )
             if( HB_IS_BYREF( pLocal ) )
                pLocal = hb_itemUnRef( pLocal );
             hb_vmInc( pLocal );
-            hb_itemCopy( hb_stackAllocItem(), pLocal );
+            hb_vmPushCopy( pLocal );
             pCode += 3;
             break;
          }
@@ -7322,6 +7323,28 @@ static void hb_vmPushAliasedVar( PHB_SYMB pSym )
    hb_vmPushAliasedField( pSym );
 }
 
+/* pushes a copy of pItem: a simple value (number, date, timestamp,
+ * logical, NIL) has no reference counter, so it is copied in place;
+ * hb_itemCopy() is in another file and cannot be inlined, and pushing a
+ * local variable is the most frequent operation of the VM
+ */
+static HB_FORCEINLINE void hb_vmPushCopy( PHB_ITEM pItem )
+{
+   HB_STACK_TLS_PRELOAD
+
+   if( HB_IS_COMPLEX( pItem ) )
+      hb_itemCopy( hb_stackAllocItem(), pItem );
+   else
+   {
+      PHB_ITEM pDest = hb_stackAllocItem();
+
+      if( HB_IS_COMPLEX( pDest ) )
+         hb_itemClear( pDest );
+      hb_itemRawCpy( pDest, pItem );
+      pDest->type &= ~HB_IT_DEFAULT;
+   }
+}
+
 static void hb_vmPushLocal( int iLocal )
 {
    HB_STACK_TLS_PRELOAD
@@ -7342,8 +7365,7 @@ static void hb_vmPushLocal( int iLocal )
       pLocal = hb_codeblockGetRef( hb_stackSelfItem()->item.asBlock.value, iLocal );
    }
 
-   hb_itemCopy( hb_stackAllocItem(),
-                HB_IS_BYREF( pLocal ) ? hb_itemUnRef( pLocal ) : pLocal );
+   hb_vmPushCopy( HB_IS_BYREF( pLocal ) ? hb_itemUnRef( pLocal ) : pLocal );
 }
 
 static void hb_vmPushLocalByRef( int iLocal )
@@ -7627,7 +7649,16 @@ static void hb_vmPopLocal( int iLocal )
       pLocal = hb_codeblockGetRef( hb_stackSelfItem()->item.asBlock.value, iLocal );
    }
 
-   hb_itemMoveToRef( pLocal, pVal );
+   /* two simple values: no reference to follow, no counter to change
+    * and no object with an assign operator
+    */
+   if( ! HB_IS_COMPLEX( pLocal ) && ! HB_IS_COMPLEX( pVal ) )
+   {
+      hb_itemRawCpy( pLocal, pVal );
+      pVal->type = HB_IT_NIL;
+   }
+   else
+      hb_itemMoveToRef( pLocal, pVal );
 
    hb_stackDec();
 }
