@@ -73,8 +73,11 @@ typedef struct _HB_BASEHASH
    HB_SIZE *    pnPos;        /* the sort order for HB_HASH_KEEPORDER */
    HB_SIZE      nSize;        /* size of allocated pair array */
    HB_SIZE      nLen;         /* number of used items in pair array */
+   HB_SIZE      nDel;         /* deleted pairs (holes) in pair array */
    int          iFlags;       /* hash item flags */
 } HB_BASEHASH, * PHB_BASEHASH;
+
+static void hb_hashPack( PHB_BASEHASH pBaseHash );
 
 
 /* This releases hash when called from the garbage collector */
@@ -86,6 +89,8 @@ static HB_GARBAGE_FUNC( hb_hashGarbageRelease )
 
    if( pBaseHash->nSize > 0 )
    {
+      if( pBaseHash->nDel )
+         hb_hashPack( pBaseHash );
       while( pBaseHash->nLen )
       {
          PHB_ITEM pKey, pVal;
@@ -164,6 +169,8 @@ static const HB_GC_FUNCS s_gcHashFuncs =
    hb_hashGarbageMark
 };
 
+static void hb_hashResize( PHB_BASEHASH pBaseHash, HB_SIZE nNewSize );
+
 static int hb_hashItemCmp( PHB_ITEM pKey1, PHB_ITEM pKey2, int iFlags )
 {
    if( HB_IS_STRING( pKey1 ) )
@@ -223,8 +230,11 @@ static int hb_hashItemCmp( PHB_ITEM pKey1, PHB_ITEM pKey2, int iFlags )
 static void hb_hashResort( PHB_BASEHASH pBaseHash )
 {
    HB_SIZE nPos;
-   PHB_HASHPAIR pPairs = ( PHB_HASHPAIR )
-                           hb_xgrab( pBaseHash->nLen * sizeof( HB_HASHPAIR ) );
+   PHB_HASHPAIR pPairs;
+
+   if( pBaseHash->nDel )
+      hb_hashPack( pBaseHash );
+   pPairs = ( PHB_HASHPAIR ) hb_xgrab( pBaseHash->nLen * sizeof( HB_HASHPAIR ) );
    for( nPos = 0; nPos < pBaseHash->nLen; ++nPos )
    {
       memcpy( pPairs + nPos, pBaseHash->pPairs + pBaseHash->pnPos[ nPos ], sizeof( HB_HASHPAIR ) );
@@ -242,6 +252,9 @@ static void hb_hashSortDo( PHB_BASEHASH pBaseHash )
 {
    HB_SIZE nFrom;
    int iFlags = pBaseHash->iFlags;
+
+   if( pBaseHash->nDel )
+      hb_hashPack( pBaseHash );
 
    if( pBaseHash->pnPos )
    {
@@ -298,7 +311,49 @@ static void hb_hashSortDo( PHB_BASEHASH pBaseHash )
    pBaseHash->iFlags &= ~HB_HASH_RESORT;
 }
 
-static HB_BOOL hb_hashFind( PHB_BASEHASH pBaseHash, PHB_ITEM pKey, HB_SIZE * pnPos )
+/* Deleting a pair of a hash with HB_HASH_KEEPORDER (the default) does not
+ * move the pairs after it: the pair becomes a hole (its key is NIL) and only
+ * its entry of the sort order (pnPos) is removed. Moving the pairs and
+ * renumbering pnPos made every deletion O(n) with a large constant, so
+ * deleting half of 200000 keys took minutes. The holes are removed here,
+ * before any function that uses or returns positions of pairs, so
+ * positions and the order of pairs are the same as before.
+ */
+static void hb_hashPack( PHB_BASEHASH pBaseHash )
+{
+   PHB_HASHPAIR pPairs = pBaseHash->pPairs;
+   HB_SIZE nLen = pBaseHash->nLen, nLive = nLen - pBaseHash->nDel;
+   HB_SIZE * pnMap = ( HB_SIZE * ) hb_xgrab( nLen * sizeof( HB_SIZE ) );
+   HB_SIZE nFrom, nTo = 0;
+
+   for( nFrom = 0; nFrom < nLen; ++nFrom )
+   {
+      if( ! HB_IS_NIL( &pPairs[ nFrom ].key ) )
+      {
+         if( nTo != nFrom )
+            memcpy( pPairs + nTo, pPairs + nFrom, sizeof( HB_HASHPAIR ) );
+         pnMap[ nFrom ] = nTo++;
+      }
+   }
+   for( nFrom = nTo; nFrom < nLen; ++nFrom )
+   {
+      pPairs[ nFrom ].key.type = HB_IT_NIL;
+      pPairs[ nFrom ].value.type = HB_IT_NIL;
+   }
+   for( nFrom = 0; nFrom < nLive; ++nFrom )
+      pBaseHash->pnPos[ nFrom ] = pnMap[ pBaseHash->pnPos[ nFrom ] ];
+   hb_xfree( pnMap );
+
+   pBaseHash->nLen = nLive;
+   pBaseHash->nDel = 0;
+   if( pBaseHash->nSize - nLive > ( HB_HASH_ITEM_ALLOC << 1 ) )
+      hb_hashResize( pBaseHash, nLive + HB_HASH_ITEM_ALLOC );
+}
+
+#define HB_HASH_PACK( p )  do { if( ( p )->nDel ) hb_hashPack( p ); } while( 0 )
+
+/* pnIdx: the position in pnPos (the sort order) of the key found */
+static HB_BOOL hb_hashFindIdx( PHB_BASEHASH pBaseHash, PHB_ITEM pKey, HB_SIZE * pnPos, HB_SIZE * pnIdx )
 {
    HB_SIZE nLeft, nRight;
    int iFlags = pBaseHash->iFlags;
@@ -307,7 +362,7 @@ static HB_BOOL hb_hashFind( PHB_BASEHASH pBaseHash, PHB_ITEM pKey, HB_SIZE * pnP
       hb_hashSortDo( pBaseHash );
 
    nLeft = 0;
-   nRight = pBaseHash->nLen;
+   nRight = pBaseHash->nLen - pBaseHash->nDel;
 
    while( nLeft < nRight )
    {
@@ -318,6 +373,8 @@ static HB_BOOL hb_hashFind( PHB_BASEHASH pBaseHash, PHB_ITEM pKey, HB_SIZE * pnP
       if( i == 0 )
       {
          *pnPos = pBaseHash->pnPos ? pBaseHash->pnPos[ nMiddle ] : nMiddle;
+         if( pnIdx )
+            *pnIdx = nMiddle;
          return HB_TRUE;
       }
       else if( i < 0 )
@@ -328,6 +385,11 @@ static HB_BOOL hb_hashFind( PHB_BASEHASH pBaseHash, PHB_ITEM pKey, HB_SIZE * pnP
 
    *pnPos = nLeft;
    return HB_FALSE;
+}
+
+static HB_BOOL hb_hashFind( PHB_BASEHASH pBaseHash, PHB_ITEM pKey, HB_SIZE * pnPos )
+{
+   return hb_hashFindIdx( pBaseHash, pKey, pnPos, NULL );
 }
 
 static void hb_hashResize( PHB_BASEHASH pBaseHash, HB_SIZE nNewSize )
@@ -390,12 +452,18 @@ static PHB_ITEM hb_hashValuePtr( PHB_BASEHASH pBaseHash, PHB_ITEM pKey, HB_BOOL 
          return NULL;
 
       if( pBaseHash->nSize == pBaseHash->nLen )
-         hb_hashResize( pBaseHash, pBaseHash->nSize + HB_HASH_ITEM_ALLOC );
+      {
+         /* nPos is a position in pnPos, which packing keeps */
+         if( pBaseHash->nDel )
+            hb_hashPack( pBaseHash );
+         if( pBaseHash->nSize == pBaseHash->nLen )
+            hb_hashResize( pBaseHash, pBaseHash->nSize + HB_HASH_ITEM_ALLOC );
+      }
 
       if( pBaseHash->pnPos )
       {
          memmove( pBaseHash->pnPos + nPos + 1, pBaseHash->pnPos + nPos,
-                  ( pBaseHash->nLen - nPos ) * sizeof( HB_SIZE ) );
+                  ( pBaseHash->nLen - pBaseHash->nDel - nPos ) * sizeof( HB_SIZE ) );
          nPos = ( pBaseHash->pnPos[ nPos ] = pBaseHash->nLen );
       }
       else if( nPos < pBaseHash->nLen )
@@ -422,12 +490,18 @@ static HB_BOOL hb_hashNewValue( PHB_BASEHASH pBaseHash, PHB_ITEM pKey, PHB_ITEM 
    if( ! hb_hashFind( pBaseHash, pKey, &nPos ) )
    {
       if( pBaseHash->nSize == pBaseHash->nLen )
-         hb_hashResize( pBaseHash, pBaseHash->nSize + HB_HASH_ITEM_ALLOC );
+      {
+         /* nPos is a position in pnPos, which packing keeps */
+         if( pBaseHash->nDel )
+            hb_hashPack( pBaseHash );
+         if( pBaseHash->nSize == pBaseHash->nLen )
+            hb_hashResize( pBaseHash, pBaseHash->nSize + HB_HASH_ITEM_ALLOC );
+      }
 
       if( pBaseHash->pnPos )
       {
          memmove( pBaseHash->pnPos + nPos + 1, pBaseHash->pnPos + nPos,
-                  ( pBaseHash->nLen - nPos ) * sizeof( HB_SIZE ) );
+                  ( pBaseHash->nLen - pBaseHash->nDel - nPos ) * sizeof( HB_SIZE ) );
          nPos = ( pBaseHash->pnPos[ nPos ] = pBaseHash->nLen );
       }
       else if( nPos < pBaseHash->nLen )
@@ -450,6 +524,7 @@ static HB_BOOL hb_hashNewValue( PHB_BASEHASH pBaseHash, PHB_ITEM pKey, PHB_ITEM 
 
 static void hb_hashNewPair( PHB_BASEHASH pBaseHash, PHB_ITEM * pKeyPtr, PHB_ITEM * pValPtr )
 {
+   HB_HASH_PACK( pBaseHash );
    if( pBaseHash->nSize == pBaseHash->nLen )
       hb_hashResize( pBaseHash, pBaseHash->nSize + HB_HASH_ITEM_ALLOC );
 
@@ -462,8 +537,47 @@ static void hb_hashNewPair( PHB_BASEHASH pBaseHash, PHB_ITEM * pKeyPtr, PHB_ITEM
    pBaseHash->nLen++;
 }
 
+/* the pair at nPos becomes a hole, see hb_hashPack(); the caller packs */
+static void hb_hashDelHole( PHB_BASEHASH pBaseHash, HB_SIZE nPos )
+{
+   HB_STACK_TLS_PRELOAD
+   PHB_HASHPAIR pPair = pBaseHash->pPairs + nPos;
+   HB_SIZE nIdx, nPair, nLive = pBaseHash->nLen - pBaseHash->nDel;
+
+   if( ! hb_hashFindIdx( pBaseHash, &pPair->key, &nPair, &nIdx ) || nPair != nPos )
+      hb_errInternal( HB_EI_ERRUNRECOV, "HB_HDEL(): corrupted hash index", NULL, NULL );
+   memmove( pBaseHash->pnPos + nIdx, pBaseHash->pnPos + nIdx + 1,
+            ( nLive - nIdx - 1 ) * sizeof( HB_SIZE ) );
+
+   /* the hash is consistent before the items are released: a destructor
+    * may use it */
+   hb_itemRawMove( hb_stackAllocItem(), &pPair->key );
+   hb_itemRawMove( hb_stackAllocItem(), &pPair->value );
+   pPair->key.type = HB_IT_NIL;
+   pPair->value.type = HB_IT_NIL;
+   if( nPos == pBaseHash->nLen - 1 )
+      pBaseHash->nLen--;
+   else
+      pBaseHash->nDel++;
+   hb_stackPop();
+   hb_stackPop();
+}
+
 static void hb_hashDelPair( PHB_BASEHASH pBaseHash, HB_SIZE nPos )
 {
+   if( pBaseHash->pnPos && ( pBaseHash->iFlags & HB_HASH_RESORT ) == 0 &&
+       pBaseHash->nLen - pBaseHash->nDel > 1 )
+   {
+      hb_hashDelHole( pBaseHash, nPos );
+      return;
+   }
+   if( pBaseHash->nDel )
+   {
+      /* the last pair: the holes go first */
+      hb_hashPack( pBaseHash );
+      nPos = 0;
+   }
+
    if( --pBaseHash->nLen == 0 )
    {
       PHB_HASHPAIR pPairs = pBaseHash->pPairs;
@@ -574,6 +688,7 @@ PHB_ITEM hb_hashNew( PHB_ITEM pItem )
    pBaseHash->pnPos    = NULL;
    pBaseHash->nSize    = 0;
    pBaseHash->nLen     = 0;
+   pBaseHash->nDel     = 0;
    pBaseHash->iFlags   = HB_HASH_FLAG_DEFAULT;
    pBaseHash->pDefault = NULL;
 
@@ -588,7 +703,7 @@ HB_SIZE hb_hashLen( PHB_ITEM pHash )
    HB_TRACE( HB_TR_DEBUG, ( "hb_hashLen(%p)", ( void * ) pHash ) );
 
    if( HB_IS_HASH( pHash ) )
-      return pHash->item.asHash.value->nLen;
+      return pHash->item.asHash.value->nLen - pHash->item.asHash.value->nDel;
    else
       return 0;
 }
@@ -598,7 +713,10 @@ void hb_hashPreallocate( PHB_ITEM pHash, HB_SIZE nNewSize )
    HB_TRACE( HB_TR_DEBUG, ( "hb_hashPreallocate(%p,%" HB_PFS "u)", ( void * ) pHash, nNewSize ) );
 
    if( HB_IS_HASH( pHash ) )
+   {
+      HB_HASH_PACK( pHash->item.asHash.value );
       hb_hashResize( pHash->item.asHash.value, nNewSize );
+   }
 }
 
 HB_BOOL hb_hashAllocNewPair( PHB_ITEM pHash, PHB_ITEM * pKeyPtr, PHB_ITEM * pValPtr )
@@ -622,6 +740,7 @@ void hb_hashSort( PHB_ITEM pHash )
    {
       PHB_BASEHASH pBaseHash = pHash->item.asHash.value;
 
+      HB_HASH_PACK( pBaseHash );
       if( pBaseHash->iFlags & HB_HASH_RESORT )
          hb_hashSortDo( pBaseHash );
 
@@ -679,6 +798,7 @@ HB_SIZE hb_hashGetCItemPos( PHB_ITEM pHash, const char * pszKey )
        */
       PHB_ITEM pKey = hb_itemPutCConst( hb_stackAllocItem(), pszKey );
 
+      HB_HASH_PACK( pHash->item.asHash.value );
       if( hb_hashFind( pHash->item.asHash.value, pKey, &nPos ) )
          nPos++;
       else
@@ -716,6 +836,10 @@ HB_BOOL hb_hashScan( PHB_ITEM pHash, PHB_ITEM pKey, HB_SIZE * pnPos )
    if( HB_IS_HASH( pHash ) )
    {
       HB_SIZE nPos;
+
+      HB_HASH_PACK( pHash->item.asHash.value );
+      if( HB_IS_HASH( pKey ) )
+         HB_HASH_PACK( pKey->item.asHash.value );
       if( HB_IS_HASHKEY( pKey ) )
       {
          if( hb_hashFind( pHash->item.asHash.value, pKey, &nPos ) )
@@ -753,6 +877,8 @@ HB_BOOL hb_hashScanSoft( PHB_ITEM pHash, PHB_ITEM pKey, HB_SIZE * pnPos )
    if( HB_IS_HASH( pHash ) && HB_IS_HASHKEY( pKey ) )
    {
       HB_SIZE nPos;
+
+      HB_HASH_PACK( pHash->item.asHash.value );
       if( hb_hashFind( pHash->item.asHash.value, pKey, &nPos ) )
       {
          if( pnPos )
@@ -791,6 +917,7 @@ HB_BOOL hb_hashClear( PHB_ITEM pHash )
             if( HB_IS_COMPLEX( &pHash->item.asHash.value->pPairs[ pHash->item.asHash.value->nLen ].value ) )
                hb_itemClear( &pHash->item.asHash.value->pPairs[ pHash->item.asHash.value->nLen ].value );
          }
+         pHash->item.asHash.value->nDel = 0;
          /*
           * This condition is a protection against recursive call
           * from .prg object destructor [druzus]
@@ -825,6 +952,8 @@ HB_BOOL hb_hashDel( PHB_ITEM pHash, PHB_ITEM pKey )
       if( hb_hashFind( pBaseHash, pKey, &nPos ) )
       {
          hb_hashDelPair( pBaseHash, nPos );
+         if( pBaseHash->nDel > pBaseHash->nLen - pBaseHash->nDel )
+            hb_hashPack( pBaseHash );
          return HB_TRUE;
       }
    }
@@ -858,6 +987,8 @@ HB_BOOL hb_hashRemove( PHB_ITEM pHash, PHB_ITEM pItem )
          else
          {
             HB_SIZE nLen = 0;
+
+            HB_HASH_PACK( pItem->item.asHash.value );
             while( nLen < pItem->item.asHash.value->nLen )
                hb_hashDel( pHash, &pItem->item.asHash.value->pPairs[ nLen++ ].key );
          }
@@ -903,6 +1034,8 @@ PHB_ITEM hb_hashGetKeyAt( PHB_ITEM pHash, HB_SIZE nPos )
 {
    HB_TRACE( HB_TR_DEBUG, ( "hb_hashGetKeyAt(%p,%" HB_PFS "u)", ( void * ) pHash, nPos ) );
 
+   if( HB_IS_HASH( pHash ) )
+      HB_HASH_PACK( pHash->item.asHash.value );
    if( HB_IS_HASH( pHash ) && nPos > 0 && nPos <= pHash->item.asHash.value->nLen )
       return &pHash->item.asHash.value->pPairs[ nPos - 1 ].key;
    else
@@ -913,6 +1046,8 @@ PHB_ITEM hb_hashGetValueAt( PHB_ITEM pHash, HB_SIZE nPos )
 {
    HB_TRACE( HB_TR_DEBUG, ( "hb_hashGetValueAt(%p,%" HB_PFS "u)", ( void * ) pHash, nPos ) );
 
+   if( HB_IS_HASH( pHash ) )
+      HB_HASH_PACK( pHash->item.asHash.value );
    if( HB_IS_HASH( pHash ) && nPos > 0 && nPos <= pHash->item.asHash.value->nLen )
    {
       PHB_ITEM pValue = &pHash->item.asHash.value->pPairs[ nPos - 1 ].value;
@@ -926,6 +1061,8 @@ HB_BOOL hb_hashDelAt( PHB_ITEM pHash, HB_SIZE nPos )
 {
    HB_TRACE( HB_TR_DEBUG, ( "hb_hashDelAt(%p,%" HB_PFS "u)", ( void * ) pHash, nPos ) );
 
+   if( HB_IS_HASH( pHash ) )
+      HB_HASH_PACK( pHash->item.asHash.value );
    if( HB_IS_HASH( pHash ) && nPos > 0 && nPos <= pHash->item.asHash.value->nLen )
    {
       hb_hashDelPair( pHash->item.asHash.value, nPos - 1 );
@@ -961,6 +1098,7 @@ void hb_hashCloneBody( PHB_ITEM pDest, PHB_ITEM pHash, PHB_NESTED_CLONED pCloned
 
    HB_TRACE( HB_TR_DEBUG, ( "hb_hashCloneBody(%p,%p,%p)", ( void * ) pDest, ( void * ) pHash, ( void * ) pClonedList ) );
 
+   HB_HASH_PACK( pHash->item.asHash.value );
    hb_hashNew( pDest );
    pDest->item.asHash.value->iFlags = pHash->item.asHash.value->iFlags;
    hb_hashResize( pDest->item.asHash.value, pHash->item.asHash.value->nLen );
@@ -1018,6 +1156,7 @@ void hb_hashJoin( PHB_ITEM pDest, PHB_ITEM pSource, int iType )
       PHB_BASEHASH pBaseHash;
       HB_SIZE nPos;
 
+      HB_HASH_PACK( pSource->item.asHash.value );
       switch( iType )
       {
          case HB_HASH_UNION:        /* OR */
@@ -1041,7 +1180,9 @@ void hb_hashJoin( PHB_ITEM pDest, PHB_ITEM pSource, int iType )
                for( nPos = 0; nPos < pBaseHash->nLen; )
                {
                   HB_SIZE nSrcPos;
-                  if( hb_hashFind( pSource->item.asHash.value,
+                  if( HB_IS_NIL( &pBaseHash->pPairs[ nPos ].key ) )
+                     ++nPos;        /* a hole */
+                  else if( hb_hashFind( pSource->item.asHash.value,
                                    &pBaseHash->pPairs[ nPos ].key, &nSrcPos ) )
                   {
                      PHB_ITEM pDestVal = &pBaseHash->pPairs[ nPos ].value;
@@ -1052,7 +1193,13 @@ void hb_hashJoin( PHB_ITEM pDest, PHB_ITEM pSource, int iType )
                      ++nPos;
                   }
                   else
+                  {
+                     HB_SIZE nLen = pBaseHash->nLen;
+
                      hb_hashDelPair( pBaseHash, nPos );
+                     if( pBaseHash->nLen == nLen )
+                        ++nPos;     /* a hole stays at nPos */
+                  }
                }
             }
             break;
@@ -1171,6 +1318,7 @@ void hb_hashSetFlags( PHB_ITEM pHash, int iFlags )
 
    if( HB_IS_HASH( pHash ) )
    {
+      HB_HASH_PACK( pHash->item.asHash.value );
       pHash->item.asHash.value->iFlags |= iFlags;
       if( pHash->item.asHash.value->pnPos == NULL &&
           pHash->item.asHash.value->nSize &&
