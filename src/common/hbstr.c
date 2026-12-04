@@ -536,6 +536,37 @@ double hb_numInt( double dNum )
    return dInt;
 }
 
+/* compares an integer with a double exactly: -1, 0 or 1 as nValue is
+ * less than, equal to or greater than dValue, 2 when dValue is NaN; a
+ * double has 53 bits of mantissa, so ( double ) nValue may round
+ * (2^53 + 1 and 2^53.0 or HB_VMLONG_MAX and 2^63.0 are equal as doubles);
+ * the VM operators, the compile-time folding (macro compiler too),
+ * ASort(), Max(), Min() and AScan() compare with it, so they all agree
+ */
+int hb_numCmpIntDbl( HB_MAXINT nValue, double dValue )
+{
+   double dNum = ( double ) nValue;
+
+   if( dNum < dValue )
+      return -1;
+   else if( dNum > dValue )
+      return 1;
+   else if( dNum != dValue )
+      return 2;
+   /* rounding is monotonic, so only a tie needs the exact test: dValue is
+    * integral then and out of the HB_MAXINT range it can only be
+    * HB_VMLONG_MAX + 1
+    */
+   else if( dValue >= -( double ) HB_VMLONG_MIN )
+      return -1;
+   else
+   {
+      HB_MAXINT nDouble = ( HB_MAXINT ) dValue;
+
+      return nValue < nDouble ? -1 : ( nValue > nDouble ? 1 : 0 );
+   }
+}
+
 double hb_numDecConv( double dNum, int iDec )
 {
    if( iDec > 0 )

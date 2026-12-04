@@ -7,6 +7,36 @@
    Entries may not always be in chronological/commit order.
    See license at the end of file. */
 
+2026-12-04 18:30 UTC+0100 Srdjan Dragojlovic
+  * include/hbapi.h
+  * src/common/hbstr.c
+    + hb_numCmpIntDbl( nValue, dValue ): an integer compared with a
+      double exactly, -1, 0, 1 or 2 for NaN
+  * include/hbapiitm.h
+  * src/vm/itemapi.c
+    + hb_itemNumCmp( pItem1, pItem2 ): two numeric items compared
+      exactly, the same results
+    * hb_itemEqual(), hb_itemCompare() use it
+  * src/vm/hvm.c
+    * hb_vmNumTie() uses hb_numCmpIntDbl()
+    ! the double branch of hb_xvm*Int() / hb_xvm*IntIs() (-gc3 with an
+      integer constant on one side) compared as doubles, so pcode and
+      -gc3 gave different results for the same code
+  * src/common/expropt2.c
+    ! mixed integer / double comparisons and Max() / Min() folded at
+      compile time (the macro compiler too) compared as doubles:
+      9007199254740993 == 9007199254740992.0 was .T.
+  * src/vm/asort.c
+  * src/rtl/minmax.c
+  * src/vm/arrays.c
+  * src/vm/hashfunc.c
+    ! ASort(), Max(), Min(), AScan(), hb_RAScan() and hb_HScan() with an
+      integer and a double compare them exactly, as the operators do
+  * utils/hbtest/rt_math.prg
+    + tests with a constant on one side, two literals (compile-time
+      folding), a macro, Max(), Min(), ASort() and AScan()
+      Thanks to Aleksandar Bencz for the review
+
 2026-12-03 21:30 UTC+0100 Srdjan Dragojlovic
   * src/vm/hvm.c
     ! an integer compared with a floating point number (==, =, !=, <,
