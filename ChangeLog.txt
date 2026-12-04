@@ -19,9 +19,11 @@
       comparisons are not changed
     ! +, - and hb_vmAddInt() (++, --, +=, -= with -gc3) calculated the
       sum of integers with signed overflow (undefined behavior in C, a
-      compiler may drop the following overflow test); it is calculated
-      with unsigned arithmetic now (HB_VM_ADDWRAP() / HB_VM_SUBWRAP()),
-      the overflow tests are the same
+      compiler may drop the following overflow test); now it is tested
+      before the operation whether the result fits in HB_MAXINT
+      (HB_VM_ADDFITS() / HB_VM_SUBFITS(): HB_VMLONG_MAX - b and
+      HB_VMLONG_MIN - b cannot overflow), so neither signed overflow nor
+      an unsigned to signed conversion is used; the results are the same
   * utils/hbtest/rt_math.prg
     + tests for + and - overflow, exact integer / double comparisons
       and FOR up to the largest integer

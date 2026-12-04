@@ -3089,12 +3089,13 @@ void hb_vmExecute( const HB_BYTE * pCode, PHB_SYMB pSymbols )
 
 /* Operators (mathematical / character / misc) */
 
-/* sum / difference of integers wrapped around modulo 2^N: unsigned
- * arithmetic, because signed overflow is undefined behavior in C and
- * a compiler may remove the overflow test after it ("a + b < a")
+/* true when a + b / a - b fits in HB_MAXINT: tested before the operation,
+ * because signed overflow is undefined behavior in C and a compiler may
+ * remove a test made after it ("a + b < a"); the limits minus / plus the
+ * second operand cannot overflow, so it's plain portable C
  */
-#define HB_VM_ADDWRAP( a, b )  ( ( HB_MAXINT ) ( ( HB_MAXUINT ) ( a ) + ( HB_MAXUINT ) ( b ) ) )
-#define HB_VM_SUBWRAP( a, b )  ( ( HB_MAXINT ) ( ( HB_MAXUINT ) ( a ) - ( HB_MAXUINT ) ( b ) ) )
+#define HB_VM_ADDFITS( a, b )  ( ( b ) >= 0 ? ( a ) <= HB_VMLONG_MAX - ( b ) : ( a ) >= HB_VMLONG_MIN - ( b ) )
+#define HB_VM_SUBFITS( a, b )  ( ( b ) <= 0 ? ( a ) <= HB_VMLONG_MAX + ( b ) : ( a ) >= HB_VMLONG_MIN + ( b ) )
 
 /* order of two numbers which are equal as doubles when one of them is an
  * integer: a double has 53 bits of mantissa, so 2^53 + 1 and 2^53.0 or
@@ -3149,13 +3150,11 @@ static void hb_vmAddInt( PHB_ITEM pResult, HB_LONG lAdd )
 
    if( HB_IS_NUMINT( pResult ) )
    {
-      HB_MAXINT nVal = HB_ITEM_GET_NUMINTRAW( pResult ), nResult;
+      HB_MAXINT nVal = HB_ITEM_GET_NUMINTRAW( pResult );
 
-      nResult = HB_VM_ADDWRAP( nVal, lAdd );
-
-      if( lAdd >= 0 ? nResult >= nVal : nResult < nVal )
+      if( HB_VM_ADDFITS( nVal, lAdd ) )
       {
-         HB_ITEM_PUT_NUMINTRAW( pResult, nResult );
+         HB_ITEM_PUT_NUMINTRAW( pResult, nVal + lAdd );
       }
       else
       {
@@ -3339,14 +3338,13 @@ static void hb_vmPlus( PHB_ITEM pResult, PHB_ITEM pItem1, PHB_ITEM pItem2 )
    {
       HB_MAXINT nNumber1 = HB_ITEM_GET_NUMINTRAW( pItem1 );
       HB_MAXINT nNumber2 = HB_ITEM_GET_NUMINTRAW( pItem2 );
-      HB_MAXINT nResult = HB_VM_ADDWRAP( nNumber1, nNumber2 );
 
       if( HB_IS_COMPLEX( pResult ) )
          hb_itemClear( pResult );
 
-      if( nNumber2 >= 0 ? nResult >= nNumber1 : nResult < nNumber1 )
+      if( HB_VM_ADDFITS( nNumber1, nNumber2 ) )
       {
-         HB_ITEM_PUT_NUMINTRAW( pResult, nResult );
+         HB_ITEM_PUT_NUMINTRAW( pResult, nNumber1 + nNumber2 );
       }
       else
       {
@@ -3455,14 +3453,13 @@ static void hb_vmMinus( PHB_ITEM pResult, PHB_ITEM pItem1, PHB_ITEM pItem2 )
    {
       HB_MAXINT nNumber1 = HB_ITEM_GET_NUMINTRAW( pItem1 );
       HB_MAXINT nNumber2 = HB_ITEM_GET_NUMINTRAW( pItem2 );
-      HB_MAXINT nResult = HB_VM_SUBWRAP( nNumber1, nNumber2 );
 
       if( HB_IS_COMPLEX( pResult ) )
          hb_itemClear( pResult );
 
-      if( nNumber2 <= 0 ? nResult >= nNumber1 : nResult < nNumber1 )
+      if( HB_VM_SUBFITS( nNumber1, nNumber2 ) )
       {
-         HB_ITEM_PUT_NUMINTRAW( pResult, nResult );
+         HB_ITEM_PUT_NUMINTRAW( pResult, nNumber1 - nNumber2 );
       }
       else
       {
