@@ -55,7 +55,7 @@
 
 %define name      harbour
 %define dname     Harbour
-%define version   3.2.0
+%define version   3.2.1
 %define releasen  0.1
 %define alphatag  dev
 %define hb_etcdir /etc/%{name}

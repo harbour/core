@@ -2675,7 +2675,11 @@ static HB_BOOL hb_gt_qtc_Info( PHB_GT pGT, int iType, PHB_GT_INFO pInfo )
 #endif
       case HB_GTI_DROPPEDTEXT:
       {
+#if QT_VERSION >= 0x050E00
          QStringList qStrList = pQTC->dropText.split( QChar( 10 ), Qt::SkipEmptyParts );
+#else
+         QStringList qStrList = pQTC->dropText.split( QChar( 10 ) );
+#endif
          HB_SIZE nAt = 0;
 
          if( ! pInfo->pResult )

@@ -63,6 +63,8 @@ void hb_errInternal( HB_ERRCODE errCode, const char * szText, const char * szPar
 
       if( ! s_fDone )
       {
+         int * pGPF = NULL;
+
          s_fDone = HB_TRUE;
 #if defined( _MSC_VER ) && _MSC_VER >= 1800
 #  pragma warning(push)
@@ -71,7 +73,6 @@ void hb_errInternal( HB_ERRCODE errCode, const char * szText, const char * szPar
 #  pragma GCC diagnostic push
 #  pragma GCC diagnostic ignored "-Wnull-dereference"
 #endif
-         int * pGPF = NULL;
          *pGPF = 0;
          *( --pGPF ) = 0;
 #if defined( _MSC_VER ) && _MSC_VER >= 1800

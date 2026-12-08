@@ -1,3 +1,9 @@
+harbour (3.2.1-0) unstable; urgency=low
+
+  * Harbour 3.2.1 unstable release
+
+ -- Przemyslaw Czerpak <druzus@sen.waw.pl>  Tue, 08 Dec 2026 20:04:41 +0100
+
 harbour (3.2.0-2) unstable; urgency=medium
 
   * Harbour 3.2.0 stable release

@@ -7,6 +7,19 @@
    Entries may not always be in chronological/commit order.
    See license at the end of file. */
 
+2026-12-08 20:33 UTC+0100 Przemyslaw Czerpak (druzus/at/sen.waw.pl)
+  * contrib/gtqtc/gtqtc1.cpp
+    ! fixed Qt < 5.14 builds
+
+  * debian/changelog
+  * package/harbour-wce.spec.in
+  * package/harbour-win.spec.in
+  * package/harbour.spec
+    * updated to 3.2.1
+
+  * src/rtl/errint.c
+    ! fixed declaration
+
 2026-12-08 18:55 UTC+0100 Przemyslaw Czerpak (druzus/at/sen.waw.pl)
   * include/inkey.ch
     + added HB_K_DROPPED key code
