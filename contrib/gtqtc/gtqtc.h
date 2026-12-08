@@ -57,6 +57,7 @@
 #else
   #include <QtCore/QMutex>
 #endif
+#include <QtCore/QMimeData>
 
 #include <QtGui/QFont>
 #include <QtGui/QColor>
@@ -67,6 +68,7 @@
 #include <QtGui/QClipboard>
 #include <QtGui/QKeyEvent>
 #include <QtGui/QMouseEvent>
+#include <QtGui/QDropEvent>
 #include <QtGui/QFontDatabase>
 #include <QtCore/QTimer>
 
@@ -343,6 +345,8 @@ typedef struct
    QIcon *     qIcon;                        /* application icon */
    QString *   wndTitle;                     /* window title */
 
+   QString     dropText;                     /* drag & drop mime text */
+
    HB_BOOL     fAltEnter;                    /* ALT+ENTER switch between fullscreen mode */
    HB_BOOL     fResizable;                   /* enable/disable window resizing */
    HB_BOOL     fResizeInc;                   /* enable/disable resize progression */
@@ -398,6 +402,8 @@ protected:
    void timerEvent( QTimerEvent * evt );
    void focusInEvent( QFocusEvent * evt );
    void focusOutEvent( QFocusEvent * evt );
+   void dragEnterEvent( QDragEnterEvent * evt );
+   void dropEvent( QDropEvent * evt );
    bool event( QEvent * evt );
 };
 

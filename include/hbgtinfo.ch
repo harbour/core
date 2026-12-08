@@ -154,6 +154,7 @@
 #define HB_GTI_SYSMENUADD       77  /* Add item to window system menu with keycode to generate when selected (supported by: GTWVT) */
 #define HB_GTI_MSGBOX           78  /* Display native MessageBox (supported by: GTQTC) */
 #define HB_GTI_SOUND            79  /* play sound file (supported by: GTQTC) */
+#define HB_GTI_DROPPEDTEXT      80  /* get text version of dropped data (supported by: GTQTC) */
 
 /* Font weights */
 #define HB_GTI_FONTW_THIN       1

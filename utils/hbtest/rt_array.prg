@@ -434,6 +434,8 @@ STATIC FUNCTION TASOSM2()
 
 #ifdef __HARBOUR__
 
+#if 0
+
 STATIC FUNCTION TADeep( nDepth )
 
    LOCAL aShared := { 1, 2 }
@@ -460,6 +462,8 @@ STATIC FUNCTION TADeep( nDepth )
    hb_gcAll( .T. )
 
    RETURN hb_ntos( nCount ) + "/" + hb_ntos( aShared[ 1 ] ) + "/" + hb_ntos( Len( aShared ) )
+
+#endif
 
 #endif
 

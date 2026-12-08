@@ -56,10 +56,12 @@
 #if defined( HB_OS_UNIX )
 #  include <unistd.h>
 #  include <signal.h>
+
 #  if defined( SIGSTKSZ ) && \
       ! defined( __EMSCRIPTEN__ ) && \
       ( ( defined( _BSD_SOURCE ) && _BSD_SOURCE ) || \
-        ( defined( _XOPEN_SOURCE ) && _XOPEN_SOURCE >= 500 ) )
+        ( defined( _XOPEN_SOURCE ) && _XOPEN_SOURCE >= 500 ) || \
+        ( defined( _POSIX_C_SOURCE ) && _POSIX_C_SOURCE >= 199309L ) )
 #     define HB_SIGNAL_EXCEPTION_HANDLER
 #  endif
 #elif defined( HB_OS_WIN )

@@ -7,6 +7,40 @@
    Entries may not always be in chronological/commit order.
    See license at the end of file. */
 
+2026-12-08 18:55 UTC+0100 Przemyslaw Czerpak (druzus/at/sen.waw.pl)
+  * include/inkey.ch
+    + added HB_K_DROPPED key code
+
+  * include/hbgtinfo.ch
+    + added new hb_gtInfo() action HB_GTI_DROPPEDTEXT
+
+  * contrib/gtqtc/gtqtc.h
+  * contrib/gtqtc/gtqtc1.cpp
+    + added support for drop events. When drop even occurs HB_K_DROPPED is
+      added to keyboard queue and hb_gtInfo( HB_GTI_DROPPEDTEXT ) can be
+      used to extract array with dropped text lines
+
+  * src/rtl/errint.c
+    * added protection against recursive ERRGPF call.
+
+  * src/vm/extrap.c
+    * enable signal handlers in *nix builds if
+      defined( _POSIX_C_SOURCE ) && _POSIX_C_SOURCE >= 199309L )
+
+  * utils/hbtest/rt_array.prg
+    * disable TADeep() to avoid Harbour compiler warning
+      (static function ???? defined but never used)
+
+  * contrib/hbmisc/hbmisc.hbx
+    + added hb_ntp_GetTimeUTC
+      (regenerated with HB_REBUILD_EXTERN=yes)
+
+  ; contrib/hbzebra/hbzebra.hbx
+  ; contrib/hbtinymt/hbtinymt.hbx
+    ; things like #ifdef __INT64BIT__ are overwritten when new .hbx files
+      are created with HB_REBUILD_EXTERN=yes. We will need other solution.
+      probably (like so far) dummy functions
+
 2026-12-02 16:04 UTC+0200 Aleksander Czajczynski (hb fki.pl)
   * include/hbver.ch
     + add new HB_VERSION_INTWIDTH constant

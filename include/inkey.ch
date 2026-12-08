@@ -102,6 +102,7 @@
 #define HB_K_DISCONNECT         1106
 #define HB_K_TERMINATE          1107
 #define HB_K_MENU               1108
+#define HB_K_DROPPED            1109
 
 /* Cursor movement keys */
 
