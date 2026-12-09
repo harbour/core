@@ -900,7 +900,7 @@ STATIC FUNCTION MakeResponse( hConfig )
    ENDSWITCH
 
    cRet += cStatus + CR_LF
-   IF t_nStatusCode != 200
+   IF t_nStatusCode != 200 .AND. ( t_nStatusCode < 400 .OR. Len( t_cResult ) == 0 )
       t_cResult := "<html><body><h1>" + cStatus + "</h1></body></html>"
    ENDIF
    UAddHeader( "Content-Length", hb_ntos( Len( t_cResult ) ) )
