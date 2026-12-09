@@ -7,6 +7,10 @@
    Entries may not always be in chronological/commit order.
    See license at the end of file. */
 
+2026-12-09 14:44 UTC+0100 Przemyslaw Czerpak (druzus/at/sen.waw.pl)
+  * contrib/hbssl/bio.c
+    ! fixed typo
+
 2026-12-09 11:48 UTC+0100 Przemyslaw Czerpak (druzus/at/sen.waw.pl)
   * contrib/hbssl/bio.c
     ! fixed compilation with OpenSSL < 1.1

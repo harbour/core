@@ -857,7 +857,7 @@ HB_FUNC( SSL_GET_RBIO )
             if( BIO_up_ref( rbio ) )
                hb_BIO_ret( rbio, NULL );
 #else
-            CRYPTO_add( &wbio->references, 1, CRYPTO_LOCK_BIO );
+            CRYPTO_add( &rbio->references, 1, CRYPTO_LOCK_BIO );
             hb_BIO_ret( rbio, NULL );
 #endif
          }
