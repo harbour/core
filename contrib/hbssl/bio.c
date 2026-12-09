@@ -851,8 +851,16 @@ HB_FUNC( SSL_GET_RBIO )
       {
          BIO * rbio = SSL_get_rbio( ssl );
 
-         if( rbio && BIO_up_ref( rbio ) )
+         if( rbio )
+         {
+#if OPENSSL_VERSION_NUMBER >= 0x10100000L
+            if( BIO_up_ref( rbio ) )
+               hb_BIO_ret( rbio, NULL );
+#else
+            CRYPTO_add( &wbio->references, 1, CRYPTO_LOCK_BIO );
             hb_BIO_ret( rbio, NULL );
+#endif
+         }
       }
    }
    else
@@ -870,8 +878,16 @@ HB_FUNC( SSL_GET_WBIO )
       {
          BIO * wbio = SSL_get_wbio( ssl );
 
-         if( wbio && BIO_up_ref( wbio ) )
+         if( wbio )
+         {
+#if OPENSSL_VERSION_NUMBER >= 0x10100000L
+            if( BIO_up_ref( wbio ) )
+               hb_BIO_ret( wbio, NULL );
+#else
+            CRYPTO_add( &wbio->references, 1, CRYPTO_LOCK_BIO );
             hb_BIO_ret( wbio, NULL );
+#endif
+         }
       }
    }
    else
