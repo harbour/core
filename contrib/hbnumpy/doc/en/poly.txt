@@ -1,0 +1,306 @@
+/* $DOC$
+   $NAME$
+      nd_PolyVal()
+   $CATEGORY$
+      hbnumpy
+   $SUBCATEGORY$
+      Polynomials
+   $ONELINER$
+      value of polynomial
+   $SYNTAX$
+      nd_PolyVal( <pCoef>|<aCoef>, <nX>|<pX> ) --> nY | pY
+   $ARGUMENTS$
+      <pCoef>|<aCoef> coefficients from the highest power, e.g. { 1, -3, 2 } is
+                      x^2 - 3x + 2
+      <nX>|<pX>       point(s)
+   $RETURNS$
+      <nY> | <pY>    value(s)
+   $DESCRIPTION$
+      Horner scheme.
+   $EXAMPLES$
+      ? nd_PolyVal( { 1, 2, 3 }, 2 )   // --> 11
+      ? nd_ToString( nd_PolyVal( { 1, 0, -1 }, nd_Range( 0, 2 ) ) )   // --> [-1, 0, 3]
+   $STATUS$
+      Ready
+   $COMPLIANCE$
+      Harbour extension, NumPy equivalent: numpy.polyval().
+   $PLATFORMS$
+      All
+   $FILES$
+      Library is hbnumpy.
+   $SEEALSO$
+      nd_PolyFit(), nd_Roots()
+   $END$
+ */
+
+/* $DOC$
+   $NAME$
+      nd_PolyFit()
+   $CATEGORY$
+      hbnumpy
+   $SUBCATEGORY$
+      Polynomials
+   $ONELINER$
+      least squares polynomial fit
+   $SYNTAX$
+      nd_PolyFit( <pX>, <pY>, <nDeg> ) --> pCoef
+   $ARGUMENTS$
+      <pX>, <pY>     points (1D arrays of the same size)
+      <nDeg>         degree of polynomial
+   $RETURNS$
+      <pCoef>        coefficients from the highest power
+   $DESCRIPTION$
+      Least squares polynomial fit.
+   $EXAMPLES$
+      x := nd_Range( 0, 9 )
+      y := nd_PolyVal( { 2, -3, 1 }, x )
+      ? nd_AllClose( nd_PolyFit( x, y, 2 ), nd_FromArray( { 2, -3, 1 } ) )   // --> .T.
+   $STATUS$
+      Ready
+   $COMPLIANCE$
+      Harbour extension, NumPy equivalent: numpy.polyfit().
+   $PLATFORMS$
+      All
+   $FILES$
+      Library is hbnumpy.
+   $SEEALSO$
+      nd_PolyVal(), nd_LstSq()
+   $END$
+ */
+
+/* $DOC$
+   $NAME$
+      nd_Roots()
+   $CATEGORY$
+      hbnumpy
+   $SUBCATEGORY$
+      Polynomials
+   $ONELINER$
+      roots of polynomial
+   $SYNTAX$
+      nd_Roots( <pCoef>|<aCoef> ) --> { pRe, pIm }
+   $ARGUMENTS$
+      <pCoef>|<aCoef> coefficients from the highest power, e.g. { 1, -3, 2 } is
+                      x^2 - 3x + 2
+   $RETURNS$
+      { <pRe>, <pIm> }
+         real and imaginary parts of roots
+   $DESCRIPTION$
+      Eigenvalues of companion matrix (as NumPy).
+   $EXAMPLES$
+      r := nd_Roots( { 1, -3, 2 } )
+      ? nd_ToString( nd_Sort( r[ 1 ] ) )   // --> [1, 2]
+      r := nd_Roots( { 1, 0, 1 } )   // x^2 + 1
+      ? nd_ToString( r[ 2 ] )   // --> [1, -1]
+   $STATUS$
+      Ready
+   $COMPLIANCE$
+      Harbour extension, NumPy equivalent: numpy.roots().
+   $PLATFORMS$
+      All
+   $FILES$
+      Library is hbnumpy.
+   $SEEALSO$
+      nd_PolyVal(), nd_Eig()
+   $END$
+ */
+
+/* $DOC$
+   $NAME$
+      nd_PolyDer()
+   $CATEGORY$
+      hbnumpy
+   $SUBCATEGORY$
+      Polynomials
+   $ONELINER$
+      derivative of polynomial
+   $SYNTAX$
+      nd_PolyDer( <pCoef>|<aCoef> [, <nOrder>=1] ) --> pCoef
+   $ARGUMENTS$
+      <pCoef>|<aCoef> coefficients from the highest power, e.g. { 1, -3, 2 } is
+                      x^2 - 3x + 2
+      <nOrder>        order of derivative
+   $RETURNS$
+      <pCoef>        coefficients
+   $DESCRIPTION$
+      Derivative of polynomial.
+   $EXAMPLES$
+      ? nd_ToString( nd_PolyDer( { 1, 2, 3 } ) )   // --> [2, 2]
+   $STATUS$
+      Ready
+   $COMPLIANCE$
+      Harbour extension, NumPy equivalent: numpy.polyder().
+   $PLATFORMS$
+      All
+   $FILES$
+      Library is hbnumpy.
+   $SEEALSO$
+      nd_PolyInt()
+   $END$
+ */
+
+/* $DOC$
+   $NAME$
+      nd_PolyInt()
+   $CATEGORY$
+      hbnumpy
+   $SUBCATEGORY$
+      Polynomials
+   $ONELINER$
+      integral of polynomial
+   $SYNTAX$
+      nd_PolyInt( <pCoef>|<aCoef> [, <nOrder>=1] [, <nK>=0] ) --> pCoef
+   $ARGUMENTS$
+      <pCoef>|<aCoef> coefficients from the highest power, e.g. { 1, -3, 2 } is
+                      x^2 - 3x + 2
+      <nOrder>        how many times to integrate
+      <nK>            integration constant
+   $RETURNS$
+      <pCoef>        coefficients
+   $DESCRIPTION$
+      Integral of polynomial.
+   $EXAMPLES$
+      ? nd_ToString( nd_PolyInt( { 3, 2, 1 } ) )   // --> [1, 1, 1, 0]
+   $STATUS$
+      Ready
+   $COMPLIANCE$
+      Harbour extension, NumPy equivalent: numpy.polyint().
+   $PLATFORMS$
+      All
+   $FILES$
+      Library is hbnumpy.
+   $SEEALSO$
+      nd_PolyDer()
+   $END$
+ */
+
+/* $DOC$
+   $NAME$
+      nd_PolyAdd()
+   $CATEGORY$
+      hbnumpy
+   $SUBCATEGORY$
+      Polynomials
+   $ONELINER$
+      sum of polynomials
+   $SYNTAX$
+      nd_PolyAdd( <p1>, <p2> ) --> pCoef
+   $ARGUMENTS$
+      <p1>, <p2>     coefficients (ND or Harbour arrays)
+   $RETURNS$
+      <pCoef>        coefficients
+   $DESCRIPTION$
+      Sum of polynomials.
+   $EXAMPLES$
+      ? nd_ToString( nd_PolyAdd( { 1, 2 }, { 1, 1, 1 } ) )   // --> [1, 2, 3]
+   $STATUS$
+      Ready
+   $COMPLIANCE$
+      Harbour extension, NumPy equivalent: numpy.polyadd().
+   $PLATFORMS$
+      All
+   $FILES$
+      Library is hbnumpy.
+   $SEEALSO$
+      nd_PolyMul()
+   $END$
+ */
+
+/* $DOC$
+   $NAME$
+      nd_PolySub()
+   $CATEGORY$
+      hbnumpy
+   $SUBCATEGORY$
+      Polynomials
+   $ONELINER$
+      difference of polynomials
+   $SYNTAX$
+      nd_PolySub( <p1>, <p2> ) --> pCoef
+   $ARGUMENTS$
+      <p1>, <p2>     coefficients (ND or Harbour arrays)
+   $RETURNS$
+      <pCoef>        coefficients
+   $DESCRIPTION$
+      Difference of polynomials.
+   $EXAMPLES$
+      ? nd_ToString( nd_PolySub( { 1, 2 }, { 1, 1, 1 } ) )   // --> [-1, 0, 1]
+   $STATUS$
+      Ready
+   $COMPLIANCE$
+      Harbour extension, NumPy equivalent: numpy.polysub().
+   $PLATFORMS$
+      All
+   $FILES$
+      Library is hbnumpy.
+   $SEEALSO$
+      nd_PolyMul()
+   $END$
+ */
+
+/* $DOC$
+   $NAME$
+      nd_PolyMul()
+   $CATEGORY$
+      hbnumpy
+   $SUBCATEGORY$
+      Polynomials
+   $ONELINER$
+      product of polynomials
+   $SYNTAX$
+      nd_PolyMul( <p1>, <p2> ) --> pCoef
+   $ARGUMENTS$
+      <p1>, <p2>     coefficients
+   $RETURNS$
+      <pCoef>        coefficients
+   $DESCRIPTION$
+      Product of polynomials.
+   $EXAMPLES$
+      ? nd_ToString( nd_PolyMul( { 1, 1 }, { 1, -1 } ) )   // --> [1, 0, -1]
+   $STATUS$
+      Ready
+   $COMPLIANCE$
+      Harbour extension, NumPy equivalent: numpy.polymul().
+   $PLATFORMS$
+      All
+   $FILES$
+      Library is hbnumpy.
+   $SEEALSO$
+      nd_PolyDiv(), nd_Convolve()
+   $END$
+ */
+
+/* $DOC$
+   $NAME$
+      nd_PolyDiv()
+   $CATEGORY$
+      hbnumpy
+   $SUBCATEGORY$
+      Polynomials
+   $ONELINER$
+      division of polynomials
+   $SYNTAX$
+      nd_PolyDiv( <pNum>, <pDen> ) --> { pQuotient, pRemainder }
+   $ARGUMENTS$
+      <pNum>, <pDen> coefficients
+   $RETURNS$
+      { <pQuotient>, <pRemainder> }
+         coefficients
+   $DESCRIPTION$
+      Division of polynomials.
+   $EXAMPLES$
+      r := nd_PolyDiv( { 1, 2, 3 }, { 1, 1 } )
+      ? nd_ToString( r[ 1 ] )   // --> [1, 1]
+      ? nd_ToString( r[ 2 ] )   // --> [2]
+   $STATUS$
+      Ready
+   $COMPLIANCE$
+      Harbour extension, NumPy equivalent: numpy.polydiv().
+   $PLATFORMS$
+      All
+   $FILES$
+      Library is hbnumpy.
+   $SEEALSO$
+      nd_PolyMul()
+   $END$
+ */

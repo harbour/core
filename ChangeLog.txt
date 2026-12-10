@@ -7,6 +7,36 @@
    Entries may not always be in chronological/commit order.
    See license at the end of file. */
 
+2026-12-01 22:20 UTC+0100 Srdjan Dragojlovic
+  + contrib/hbnumpy
+  + contrib/hbnumpy/README.md
+  + contrib/hbnumpy/hbnumpy.hbc
+  + contrib/hbnumpy/hbnumpy.hbp
+  + contrib/hbnumpy/hbnumpy.hbx
+  + contrib/hbnumpy/hbndarr.h
+  + contrib/hbnumpy/core.c
+  + contrib/hbnumpy/linalg.c
+  + contrib/hbnumpy/stats.c
+  + contrib/hbnumpy/random.c
+  + contrib/hbnumpy/io.c
+  + contrib/hbnumpy/fft.c
+  + contrib/hbnumpy/tndarray.prg
+  + contrib/hbnumpy/doc/en/*.txt
+  + contrib/hbnumpy/tests/test.prg
+  + contrib/hbnumpy/tests/docex.prg
+  + contrib/hbnumpy/tests/classmin.prg
+  + contrib/hbnumpy/tests/hbmk.hbm
+    + new contrib: NumPy-like numeric (double) arrays in C memory,
+      no external dependencies: creation, slicing, element-wise
+      arithmetic and math, reductions, linear algebra (LU, Cholesky,
+      QR, Eig, SVD, Solve, Inv, LstSq), sorting and statistics, random
+      distributions, text / CSV I/O, FFT, polynomials; NDArray() /
+      TNDArray class with operator overloading. Indexes and axes are
+      1-based. Documentation in hbdoc format, tests/docex.prg runs
+      every documented example.
+  * contrib/hbplist.txt
+    + hbnumpy
+
 2026-12-09 14:44 UTC+0100 Przemyslaw Czerpak (druzus/at/sen.waw.pl)
   * contrib/hbssl/bio.c
     ! fixed typo

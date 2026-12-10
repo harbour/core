@@ -1,0 +1,709 @@
+/* $DOC$
+   $NAME$
+      nd_Sqrt()
+   $CATEGORY$
+      hbnumpy
+   $SUBCATEGORY$
+      Element-wise math functions
+   $ONELINER$
+      element-wise square root
+   $SYNTAX$
+      nd_Sqrt( <pND> ) --> pND
+   $ARGUMENTS$
+      <pND>          ND array (pointer returned by nd_*() functions) or TNDArray object
+   $RETURNS$
+      <pND>          new array
+   $DESCRIPTION$
+      Invalid input gives NaN (e.g. square root or logarithm of negative
+      number), no run-time error.
+   $EXAMPLES$
+      ? nd_ToString( nd_Sqrt( nd_FromArray( { 1, 4, 9 } ) ) )   // --> [1, 2, 3]
+   $STATUS$
+      Ready
+   $COMPLIANCE$
+      Harbour extension, NumPy equivalent: numpy.sqrt().
+   $PLATFORMS$
+      All
+   $FILES$
+      Library is hbnumpy.
+   $SEEALSO$
+      nd_Round(), nd_Power()
+   $END$
+ */
+
+/* $DOC$
+   $NAME$
+      nd_Exp()
+   $CATEGORY$
+      hbnumpy
+   $SUBCATEGORY$
+      Element-wise math functions
+   $ONELINER$
+      element-wise e raised to power
+   $SYNTAX$
+      nd_Exp( <pND> ) --> pND
+   $ARGUMENTS$
+      <pND>          ND array (pointer returned by nd_*() functions) or TNDArray object
+   $RETURNS$
+      <pND>          new array
+   $DESCRIPTION$
+      Element-wise e raised to power.
+   $EXAMPLES$
+      ? nd_ToString( nd_Exp( nd_FromArray( { 0, 1 } ) ) )   // --> [1, 2.718281828]
+   $STATUS$
+      Ready
+   $COMPLIANCE$
+      Harbour extension, NumPy equivalent: numpy.exp().
+   $PLATFORMS$
+      All
+   $FILES$
+      Library is hbnumpy.
+   $SEEALSO$
+      nd_Round(), nd_Power()
+   $END$
+ */
+
+/* $DOC$
+   $NAME$
+      nd_Log()
+   $CATEGORY$
+      hbnumpy
+   $SUBCATEGORY$
+      Element-wise math functions
+   $ONELINER$
+      element-wise natural logarithm
+   $SYNTAX$
+      nd_Log( <pND> ) --> pND
+   $ARGUMENTS$
+      <pND>          ND array (pointer returned by nd_*() functions) or TNDArray object
+   $RETURNS$
+      <pND>          new array
+   $DESCRIPTION$
+      Invalid input gives NaN (e.g. square root or logarithm of negative
+      number), no run-time error.
+   $EXAMPLES$
+      ? nd_ToString( nd_Log( nd_FromArray( { 1 } ) ) )   // --> [0]
+   $STATUS$
+      Ready
+   $COMPLIANCE$
+      Harbour extension, NumPy equivalent: numpy.log().
+   $PLATFORMS$
+      All
+   $FILES$
+      Library is hbnumpy.
+   $SEEALSO$
+      nd_Round(), nd_Power()
+   $END$
+ */
+
+/* $DOC$
+   $NAME$
+      nd_Log10()
+   $CATEGORY$
+      hbnumpy
+   $SUBCATEGORY$
+      Element-wise math functions
+   $ONELINER$
+      element-wise base 10 logarithm
+   $SYNTAX$
+      nd_Log10( <pND> ) --> pND
+   $ARGUMENTS$
+      <pND>          ND array (pointer returned by nd_*() functions) or TNDArray object
+   $RETURNS$
+      <pND>          new array
+   $DESCRIPTION$
+      Invalid input gives NaN (e.g. square root or logarithm of negative
+      number), no run-time error.
+   $EXAMPLES$
+      ? nd_ToString( nd_Log10( nd_FromArray( { 1, 10, 100 } ) ) )   // --> [0, 1, 2]
+   $STATUS$
+      Ready
+   $COMPLIANCE$
+      Harbour extension, NumPy equivalent: numpy.log10().
+   $PLATFORMS$
+      All
+   $FILES$
+      Library is hbnumpy.
+   $SEEALSO$
+      nd_Round(), nd_Power()
+   $END$
+ */
+
+/* $DOC$
+   $NAME$
+      nd_Log2()
+   $CATEGORY$
+      hbnumpy
+   $SUBCATEGORY$
+      Element-wise math functions
+   $ONELINER$
+      element-wise base 2 logarithm
+   $SYNTAX$
+      nd_Log2( <pND> ) --> pND
+   $ARGUMENTS$
+      <pND>          ND array (pointer returned by nd_*() functions) or TNDArray object
+   $RETURNS$
+      <pND>          new array
+   $DESCRIPTION$
+      Invalid input gives NaN (e.g. square root or logarithm of negative
+      number), no run-time error.
+   $EXAMPLES$
+      ? nd_ToString( nd_Log2( nd_FromArray( { 1, 2, 8 } ) ) )   // --> [0, 1, 3]
+   $STATUS$
+      Ready
+   $COMPLIANCE$
+      Harbour extension, NumPy equivalent: numpy.log2().
+   $PLATFORMS$
+      All
+   $FILES$
+      Library is hbnumpy.
+   $SEEALSO$
+      nd_Round(), nd_Power()
+   $END$
+ */
+
+/* $DOC$
+   $NAME$
+      nd_Sin()
+   $CATEGORY$
+      hbnumpy
+   $SUBCATEGORY$
+      Element-wise math functions
+   $ONELINER$
+      element-wise sine (radians)
+   $SYNTAX$
+      nd_Sin( <pND> ) --> pND
+   $ARGUMENTS$
+      <pND>          ND array (pointer returned by nd_*() functions) or TNDArray object
+   $RETURNS$
+      <pND>          new array
+   $DESCRIPTION$
+      Element-wise sine (radians).
+   $EXAMPLES$
+      ? nd_ToString( nd_Sin( nd_FromArray( { 0 } ) ) )   // --> [0]
+   $STATUS$
+      Ready
+   $COMPLIANCE$
+      Harbour extension, NumPy equivalent: numpy.sin().
+   $PLATFORMS$
+      All
+   $FILES$
+      Library is hbnumpy.
+   $SEEALSO$
+      nd_Round(), nd_Power()
+   $END$
+ */
+
+/* $DOC$
+   $NAME$
+      nd_Cos()
+   $CATEGORY$
+      hbnumpy
+   $SUBCATEGORY$
+      Element-wise math functions
+   $ONELINER$
+      element-wise cosine (radians)
+   $SYNTAX$
+      nd_Cos( <pND> ) --> pND
+   $ARGUMENTS$
+      <pND>          ND array (pointer returned by nd_*() functions) or TNDArray object
+   $RETURNS$
+      <pND>          new array
+   $DESCRIPTION$
+      Element-wise cosine (radians).
+   $EXAMPLES$
+      ? nd_ToString( nd_Cos( nd_FromArray( { 0 } ) ) )   // --> [1]
+   $STATUS$
+      Ready
+   $COMPLIANCE$
+      Harbour extension, NumPy equivalent: numpy.cos().
+   $PLATFORMS$
+      All
+   $FILES$
+      Library is hbnumpy.
+   $SEEALSO$
+      nd_Round(), nd_Power()
+   $END$
+ */
+
+/* $DOC$
+   $NAME$
+      nd_Tan()
+   $CATEGORY$
+      hbnumpy
+   $SUBCATEGORY$
+      Element-wise math functions
+   $ONELINER$
+      element-wise tangent (radians)
+   $SYNTAX$
+      nd_Tan( <pND> ) --> pND
+   $ARGUMENTS$
+      <pND>          ND array (pointer returned by nd_*() functions) or TNDArray object
+   $RETURNS$
+      <pND>          new array
+   $DESCRIPTION$
+      Element-wise tangent (radians).
+   $EXAMPLES$
+      ? nd_ToString( nd_Tan( nd_FromArray( { 0 } ) ) )   // --> [0]
+   $STATUS$
+      Ready
+   $COMPLIANCE$
+      Harbour extension, NumPy equivalent: numpy.tan().
+   $PLATFORMS$
+      All
+   $FILES$
+      Library is hbnumpy.
+   $SEEALSO$
+      nd_Round(), nd_Power()
+   $END$
+ */
+
+/* $DOC$
+   $NAME$
+      nd_ArcSin()
+   $CATEGORY$
+      hbnumpy
+   $SUBCATEGORY$
+      Element-wise math functions
+   $ONELINER$
+      element-wise inverse sine
+   $SYNTAX$
+      nd_ArcSin( <pND> ) --> pND
+   $ARGUMENTS$
+      <pND>          ND array (pointer returned by nd_*() functions) or TNDArray object
+   $RETURNS$
+      <pND>          new array
+   $DESCRIPTION$
+      Invalid input gives NaN (e.g. square root or logarithm of negative
+      number), no run-time error.
+   $EXAMPLES$
+      ? nd_ToString( nd_ArcSin( nd_FromArray( { 0, 1 } ) ) )   // --> [0, 1.570796327]
+   $STATUS$
+      Ready
+   $COMPLIANCE$
+      Harbour extension, NumPy equivalent: numpy.arcsin().
+   $PLATFORMS$
+      All
+   $FILES$
+      Library is hbnumpy.
+   $SEEALSO$
+      nd_Round(), nd_Power()
+   $END$
+ */
+
+/* $DOC$
+   $NAME$
+      nd_ArcCos()
+   $CATEGORY$
+      hbnumpy
+   $SUBCATEGORY$
+      Element-wise math functions
+   $ONELINER$
+      element-wise inverse cosine
+   $SYNTAX$
+      nd_ArcCos( <pND> ) --> pND
+   $ARGUMENTS$
+      <pND>          ND array (pointer returned by nd_*() functions) or TNDArray object
+   $RETURNS$
+      <pND>          new array
+   $DESCRIPTION$
+      Invalid input gives NaN (e.g. square root or logarithm of negative
+      number), no run-time error.
+   $EXAMPLES$
+      ? nd_ToString( nd_ArcCos( nd_FromArray( { 1 } ) ) )   // --> [0]
+   $STATUS$
+      Ready
+   $COMPLIANCE$
+      Harbour extension, NumPy equivalent: numpy.arccos().
+   $PLATFORMS$
+      All
+   $FILES$
+      Library is hbnumpy.
+   $SEEALSO$
+      nd_Round(), nd_Power()
+   $END$
+ */
+
+/* $DOC$
+   $NAME$
+      nd_ArcTan()
+   $CATEGORY$
+      hbnumpy
+   $SUBCATEGORY$
+      Element-wise math functions
+   $ONELINER$
+      element-wise inverse tangent
+   $SYNTAX$
+      nd_ArcTan( <pND> ) --> pND
+   $ARGUMENTS$
+      <pND>          ND array (pointer returned by nd_*() functions) or TNDArray object
+   $RETURNS$
+      <pND>          new array
+   $DESCRIPTION$
+      Element-wise inverse tangent.
+   $EXAMPLES$
+      ? nd_ToString( nd_ArcTan( nd_FromArray( { 1 } ) ) )   // --> [0.7853981634]
+   $STATUS$
+      Ready
+   $COMPLIANCE$
+      Harbour extension, NumPy equivalent: numpy.arctan().
+   $PLATFORMS$
+      All
+   $FILES$
+      Library is hbnumpy.
+   $SEEALSO$
+      nd_Round(), nd_Power()
+   $END$
+ */
+
+/* $DOC$
+   $NAME$
+      nd_Sinh()
+   $CATEGORY$
+      hbnumpy
+   $SUBCATEGORY$
+      Element-wise math functions
+   $ONELINER$
+      element-wise hyperbolic sine
+   $SYNTAX$
+      nd_Sinh( <pND> ) --> pND
+   $ARGUMENTS$
+      <pND>          ND array (pointer returned by nd_*() functions) or TNDArray object
+   $RETURNS$
+      <pND>          new array
+   $DESCRIPTION$
+      Element-wise hyperbolic sine.
+   $EXAMPLES$
+      ? nd_ToString( nd_Sinh( nd_FromArray( { 0 } ) ) )   // --> [0]
+   $STATUS$
+      Ready
+   $COMPLIANCE$
+      Harbour extension, NumPy equivalent: numpy.sinh().
+   $PLATFORMS$
+      All
+   $FILES$
+      Library is hbnumpy.
+   $SEEALSO$
+      nd_Round(), nd_Power()
+   $END$
+ */
+
+/* $DOC$
+   $NAME$
+      nd_Cosh()
+   $CATEGORY$
+      hbnumpy
+   $SUBCATEGORY$
+      Element-wise math functions
+   $ONELINER$
+      element-wise hyperbolic cosine
+   $SYNTAX$
+      nd_Cosh( <pND> ) --> pND
+   $ARGUMENTS$
+      <pND>          ND array (pointer returned by nd_*() functions) or TNDArray object
+   $RETURNS$
+      <pND>          new array
+   $DESCRIPTION$
+      Element-wise hyperbolic cosine.
+   $EXAMPLES$
+      ? nd_ToString( nd_Cosh( nd_FromArray( { 0 } ) ) )   // --> [1]
+   $STATUS$
+      Ready
+   $COMPLIANCE$
+      Harbour extension, NumPy equivalent: numpy.cosh().
+   $PLATFORMS$
+      All
+   $FILES$
+      Library is hbnumpy.
+   $SEEALSO$
+      nd_Round(), nd_Power()
+   $END$
+ */
+
+/* $DOC$
+   $NAME$
+      nd_Tanh()
+   $CATEGORY$
+      hbnumpy
+   $SUBCATEGORY$
+      Element-wise math functions
+   $ONELINER$
+      element-wise hyperbolic tangent
+   $SYNTAX$
+      nd_Tanh( <pND> ) --> pND
+   $ARGUMENTS$
+      <pND>          ND array (pointer returned by nd_*() functions) or TNDArray object
+   $RETURNS$
+      <pND>          new array
+   $DESCRIPTION$
+      Element-wise hyperbolic tangent.
+   $EXAMPLES$
+      ? nd_ToString( nd_Tanh( nd_FromArray( { 0 } ) ) )   // --> [0]
+   $STATUS$
+      Ready
+   $COMPLIANCE$
+      Harbour extension, NumPy equivalent: numpy.tanh().
+   $PLATFORMS$
+      All
+   $FILES$
+      Library is hbnumpy.
+   $SEEALSO$
+      nd_Round(), nd_Power()
+   $END$
+ */
+
+/* $DOC$
+   $NAME$
+      nd_Abs()
+   $CATEGORY$
+      hbnumpy
+   $SUBCATEGORY$
+      Element-wise math functions
+   $ONELINER$
+      element-wise absolute value
+   $SYNTAX$
+      nd_Abs( <pND> ) --> pND
+   $ARGUMENTS$
+      <pND>          ND array (pointer returned by nd_*() functions) or TNDArray object
+   $RETURNS$
+      <pND>          new array
+   $DESCRIPTION$
+      Element-wise absolute value.
+   $EXAMPLES$
+      ? nd_ToString( nd_Abs( nd_FromArray( { -2, 3 } ) ) )   // --> [2, 3]
+   $STATUS$
+      Ready
+   $COMPLIANCE$
+      Harbour extension, NumPy equivalent: numpy.abs().
+   $PLATFORMS$
+      All
+   $FILES$
+      Library is hbnumpy.
+   $SEEALSO$
+      nd_Round(), nd_Power()
+   $END$
+ */
+
+/* $DOC$
+   $NAME$
+      nd_Floor()
+   $CATEGORY$
+      hbnumpy
+   $SUBCATEGORY$
+      Element-wise math functions
+   $ONELINER$
+      element-wise largest integer not greater
+   $SYNTAX$
+      nd_Floor( <pND> ) --> pND
+   $ARGUMENTS$
+      <pND>          ND array (pointer returned by nd_*() functions) or TNDArray object
+   $RETURNS$
+      <pND>          new array
+   $DESCRIPTION$
+      Element-wise largest integer not greater.
+   $EXAMPLES$
+      ? nd_ToString( nd_Floor( nd_FromArray( { -1.5, 2.5 } ) ) )   // --> [-2, 2]
+   $STATUS$
+      Ready
+   $COMPLIANCE$
+      Harbour extension, NumPy equivalent: numpy.floor().
+   $PLATFORMS$
+      All
+   $FILES$
+      Library is hbnumpy.
+   $SEEALSO$
+      nd_Round(), nd_Power()
+   $END$
+ */
+
+/* $DOC$
+   $NAME$
+      nd_Ceil()
+   $CATEGORY$
+      hbnumpy
+   $SUBCATEGORY$
+      Element-wise math functions
+   $ONELINER$
+      element-wise smallest integer not less
+   $SYNTAX$
+      nd_Ceil( <pND> ) --> pND
+   $ARGUMENTS$
+      <pND>          ND array (pointer returned by nd_*() functions) or TNDArray object
+   $RETURNS$
+      <pND>          new array
+   $DESCRIPTION$
+      Element-wise smallest integer not less.
+   $EXAMPLES$
+      ? nd_ToString( nd_Ceil( nd_FromArray( { -1.5, 1.2 } ) ) )   // --> [-1, 2]
+   $STATUS$
+      Ready
+   $COMPLIANCE$
+      Harbour extension, NumPy equivalent: numpy.ceil().
+   $PLATFORMS$
+      All
+   $FILES$
+      Library is hbnumpy.
+   $SEEALSO$
+      nd_Round(), nd_Power()
+   $END$
+ */
+
+/* $DOC$
+   $NAME$
+      nd_Sign()
+   $CATEGORY$
+      hbnumpy
+   $SUBCATEGORY$
+      Element-wise math functions
+   $ONELINER$
+      element-wise sign: -1, 0 or 1
+   $SYNTAX$
+      nd_Sign( <pND> ) --> pND
+   $ARGUMENTS$
+      <pND>          ND array (pointer returned by nd_*() functions) or TNDArray object
+   $RETURNS$
+      <pND>          new array
+   $DESCRIPTION$
+      Element-wise sign: -1, 0 or 1.
+   $EXAMPLES$
+      ? nd_ToString( nd_Sign( nd_FromArray( { -3, 0, 2 } ) ) )   // --> [-1, 0, 1]
+   $STATUS$
+      Ready
+   $COMPLIANCE$
+      Harbour extension, NumPy equivalent: numpy.sign().
+   $PLATFORMS$
+      All
+   $FILES$
+      Library is hbnumpy.
+   $SEEALSO$
+      nd_Round(), nd_Power()
+   $END$
+ */
+
+/* $DOC$
+   $NAME$
+      nd_Negative()
+   $CATEGORY$
+      hbnumpy
+   $SUBCATEGORY$
+      Element-wise math functions
+   $ONELINER$
+      element-wise negated value
+   $SYNTAX$
+      nd_Negative( <pND> ) --> pND
+   $ARGUMENTS$
+      <pND>          ND array (pointer returned by nd_*() functions) or TNDArray object
+   $RETURNS$
+      <pND>          new array
+   $DESCRIPTION$
+      Element-wise negated value.
+   $EXAMPLES$
+      ? nd_ToString( nd_Negative( nd_FromArray( { 1, -2 } ) ) )   // --> [-1, 2]
+   $STATUS$
+      Ready
+   $COMPLIANCE$
+      Harbour extension, NumPy equivalent: numpy.negative().
+   $PLATFORMS$
+      All
+   $FILES$
+      Library is hbnumpy.
+   $SEEALSO$
+      nd_Round(), nd_Power()
+   $END$
+ */
+
+/* $DOC$
+   $NAME$
+      nd_Square()
+   $CATEGORY$
+      hbnumpy
+   $SUBCATEGORY$
+      Element-wise math functions
+   $ONELINER$
+      element-wise square
+   $SYNTAX$
+      nd_Square( <pND> ) --> pND
+   $ARGUMENTS$
+      <pND>          ND array (pointer returned by nd_*() functions) or TNDArray object
+   $RETURNS$
+      <pND>          new array
+   $DESCRIPTION$
+      Element-wise square.
+   $EXAMPLES$
+      ? nd_ToString( nd_Square( nd_FromArray( { 2, -3 } ) ) )   // --> [4, 9]
+   $STATUS$
+      Ready
+   $COMPLIANCE$
+      Harbour extension, NumPy equivalent: numpy.square().
+   $PLATFORMS$
+      All
+   $FILES$
+      Library is hbnumpy.
+   $SEEALSO$
+      nd_Round(), nd_Power()
+   $END$
+ */
+
+/* $DOC$
+   $NAME$
+      nd_Reciprocal()
+   $CATEGORY$
+      hbnumpy
+   $SUBCATEGORY$
+      Element-wise math functions
+   $ONELINER$
+      element-wise reciprocal 1 / x
+   $SYNTAX$
+      nd_Reciprocal( <pND> ) --> pND
+   $ARGUMENTS$
+      <pND>          ND array (pointer returned by nd_*() functions) or TNDArray object
+   $RETURNS$
+      <pND>          new array
+   $DESCRIPTION$
+      Element-wise reciprocal 1 / x.
+   $EXAMPLES$
+      ? nd_ToString( nd_Reciprocal( nd_FromArray( { 2, 4 } ) ) )   // --> [0.5, 0.25]
+   $STATUS$
+      Ready
+   $COMPLIANCE$
+      Harbour extension, NumPy equivalent: numpy.reciprocal().
+   $PLATFORMS$
+      All
+   $FILES$
+      Library is hbnumpy.
+   $SEEALSO$
+      nd_Round(), nd_Power()
+   $END$
+ */
+
+/* $DOC$
+   $NAME$
+      nd_Trunc()
+   $CATEGORY$
+      hbnumpy
+   $SUBCATEGORY$
+      Element-wise math functions
+   $ONELINER$
+      element-wise integer part (towards zero)
+   $SYNTAX$
+      nd_Trunc( <pND> ) --> pND
+   $ARGUMENTS$
+      <pND>          ND array (pointer returned by nd_*() functions) or TNDArray object
+   $RETURNS$
+      <pND>          new array
+   $DESCRIPTION$
+      Element-wise integer part (towards zero).
+   $EXAMPLES$
+      ? nd_ToString( nd_Trunc( nd_FromArray( { -1.7, 1.7 } ) ) )   // --> [-1, 1]
+   $STATUS$
+      Ready
+   $COMPLIANCE$
+      Harbour extension, NumPy equivalent: numpy.trunc().
+   $PLATFORMS$
+      All
+   $FILES$
+      Library is hbnumpy.
+   $SEEALSO$
+      nd_Round(), nd_Power()
+   $END$
+ */

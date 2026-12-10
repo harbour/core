@@ -1,0 +1,499 @@
+/* $DOC$
+   $NAME$
+      nd_FFT()
+   $CATEGORY$
+      hbnumpy
+   $SUBCATEGORY$
+      Fourier transform and signals
+   $ONELINER$
+      discrete Fourier transform
+   $SYNTAX$
+      nd_FFT( <pRe> [, <pIm>] [, <nN>] [, <nAxis>=-1] ) --> { pRe, pIm }
+   $ARGUMENTS$
+      <pRe>, <pIm>   real and optional imaginary part of input
+      <nN>           length of transform: input is cut or padded with zeros
+      <nAxis>        axis, default last
+   $RETURNS$
+      { <pRe>, <pIm> }
+         spectrum
+   $DESCRIPTION$
+      Complex values are passed and returned as two real arrays of the same
+      shape: real part and imaginary part. Any length is supported (fastest
+      for powers of 2). Forward transform is not scaled, inverse is scaled
+      by 1/n (as NumPy).
+   $EXAMPLES$
+      r := nd_FFT( nd_FromArray( { 1, 2, 3, 4 } ) )
+      ? nd_ToString( r[ 1 ] )   // --> [10, -2, -2, -2]
+      ? nd_ToString( r[ 2 ] )   // --> [0, 2, 0, -2]
+   $STATUS$
+      Ready
+   $COMPLIANCE$
+      Harbour extension, NumPy equivalent: numpy.fft.fft().
+   $PLATFORMS$
+      All
+   $FILES$
+      Library is hbnumpy.
+   $SEEALSO$
+      nd_IFFT(), nd_RFFT(), nd_FFTFreq()
+   $END$
+ */
+
+/* $DOC$
+   $NAME$
+      nd_IFFT()
+   $CATEGORY$
+      hbnumpy
+   $SUBCATEGORY$
+      Fourier transform and signals
+   $ONELINER$
+      inverse discrete Fourier transform
+   $SYNTAX$
+      nd_IFFT( <pRe> [, <pIm>] [, <nN>] [, <nAxis>=-1] ) --> { pRe, pIm }
+   $ARGUMENTS$
+      <pRe>, <pIm>   spectrum
+      <nN>           length
+      <nAxis>        axis, default last
+   $RETURNS$
+      { <pRe>, <pIm> }
+         signal
+   $DESCRIPTION$
+      Complex values are passed and returned as two real arrays of the same
+      shape: real part and imaginary part. Any length is supported (fastest
+      for powers of 2). Forward transform is not scaled, inverse is scaled
+      by 1/n (as NumPy).
+   $EXAMPLES$
+      x := nd_FromArray( { 1, 2, 3, 4 } )
+      r := nd_FFT( x )
+      ? nd_AllClose( nd_IFFT( r[ 1 ], r[ 2 ] )[ 1 ], x )   // --> .T.
+   $STATUS$
+      Ready
+   $COMPLIANCE$
+      Harbour extension, NumPy equivalent: numpy.fft.ifft().
+   $PLATFORMS$
+      All
+   $FILES$
+      Library is hbnumpy.
+   $SEEALSO$
+      nd_FFT()
+   $END$
+ */
+
+/* $DOC$
+   $NAME$
+      nd_RFFT()
+   $CATEGORY$
+      hbnumpy
+   $SUBCATEGORY$
+      Fourier transform and signals
+   $ONELINER$
+      Fourier transform of real signal
+   $SYNTAX$
+      nd_RFFT( <pReal> [, <nN>] [, <nAxis>=-1] ) --> { pRe, pIm }
+   $ARGUMENTS$
+      <pReal>        real input
+      <nN>           length
+      <nAxis>        axis, default last
+   $RETURNS$
+      { <pRe>, <pIm> }
+         non-negative frequencies only (n/2 + 1 values)
+   $DESCRIPTION$
+      Complex values are passed and returned as two real arrays of the same
+      shape: real part and imaginary part. Any length is supported (fastest
+      for powers of 2). Forward transform is not scaled, inverse is scaled
+      by 1/n (as NumPy).
+   $EXAMPLES$
+      r := nd_RFFT( nd_FromArray( { 1, 2, 3, 4 } ) )
+      ? nd_ToString( r[ 1 ] )   // --> [10, -2, -2]
+   $STATUS$
+      Ready
+   $COMPLIANCE$
+      Harbour extension, NumPy equivalent: numpy.fft.rfft().
+   $PLATFORMS$
+      All
+   $FILES$
+      Library is hbnumpy.
+   $SEEALSO$
+      nd_IRFFT(), nd_RFFTFreq(), nd_CAbs()
+   $END$
+ */
+
+/* $DOC$
+   $NAME$
+      nd_IRFFT()
+   $CATEGORY$
+      hbnumpy
+   $SUBCATEGORY$
+      Fourier transform and signals
+   $ONELINER$
+      inverse of nd_RFFT()
+   $SYNTAX$
+      nd_IRFFT( <pRe>, <pIm> [, <nN>] [, <nAxis>=-1] ) --> pReal
+   $ARGUMENTS$
+      <pRe>, <pIm>   half spectrum from nd_RFFT()
+      <nN>           output length, default 2 * (m - 1);
+                     give it for odd lengths
+      <nAxis>        axis, default last
+   $RETURNS$
+      <pReal>        real signal
+   $DESCRIPTION$
+      Inverse of nd_RFFT().
+   $EXAMPLES$
+      x := nd_FromArray( { 1, 2, 3, 4, 5 } )
+      r := nd_RFFT( x )
+      ? nd_AllClose( nd_IRFFT( r[ 1 ], r[ 2 ], 5 ), x )   // --> .T.
+   $STATUS$
+      Ready
+   $COMPLIANCE$
+      Harbour extension, NumPy equivalent: numpy.fft.irfft().
+   $PLATFORMS$
+      All
+   $FILES$
+      Library is hbnumpy.
+   $SEEALSO$
+      nd_RFFT()
+   $END$
+ */
+
+/* $DOC$
+   $NAME$
+      nd_FFT2()
+   $CATEGORY$
+      hbnumpy
+   $SUBCATEGORY$
+      Fourier transform and signals
+   $ONELINER$
+      2D Fourier transform
+   $SYNTAX$
+      nd_FFT2( <pRe> [, <pIm>] ) --> { pRe, pIm }
+   $ARGUMENTS$
+      <pRe>, <pIm>   arrays with at least 2 dimensions (transform over last two)
+   $RETURNS$
+      { <pRe>, <pIm> }
+         result
+   $DESCRIPTION$
+      Complex values are passed and returned as two real arrays of the same
+      shape: real part and imaginary part. Any length is supported (fastest
+      for powers of 2). Forward transform is not scaled, inverse is scaled
+      by 1/n (as NumPy).
+   $EXAMPLES$
+      r := nd_FFT2( nd_Ones( { 2, 2 } ) )
+      ? nd_ToString( r[ 1 ] )   // --> [[4, 0], [0, 0]]
+   $STATUS$
+      Ready
+   $COMPLIANCE$
+      Harbour extension, NumPy equivalent: numpy.fft.fft2().
+   $PLATFORMS$
+      All
+   $FILES$
+      Library is hbnumpy.
+   $SEEALSO$
+      nd_FFT()
+   $END$
+ */
+
+/* $DOC$
+   $NAME$
+      nd_IFFT2()
+   $CATEGORY$
+      hbnumpy
+   $SUBCATEGORY$
+      Fourier transform and signals
+   $ONELINER$
+      inverse 2D Fourier transform
+   $SYNTAX$
+      nd_IFFT2( <pRe> [, <pIm>] ) --> { pRe, pIm }
+   $ARGUMENTS$
+      <pRe>, <pIm>   arrays with at least 2 dimensions (transform over last two)
+   $RETURNS$
+      { <pRe>, <pIm> }
+         result
+   $DESCRIPTION$
+      Complex values are passed and returned as two real arrays of the same
+      shape: real part and imaginary part. Any length is supported (fastest
+      for powers of 2). Forward transform is not scaled, inverse is scaled
+      by 1/n (as NumPy).
+   $EXAMPLES$
+      m := nd_FromArray( { { 1, 2 }, { 3, 4 } } )
+      r := nd_FFT2( m )
+      ? nd_AllClose( nd_IFFT2( r[ 1 ], r[ 2 ] )[ 1 ], m )   // --> .T.
+   $STATUS$
+      Ready
+   $COMPLIANCE$
+      Harbour extension, NumPy equivalent: numpy.fft.ifft2().
+   $PLATFORMS$
+      All
+   $FILES$
+      Library is hbnumpy.
+   $SEEALSO$
+      nd_FFT()
+   $END$
+ */
+
+/* $DOC$
+   $NAME$
+      nd_FFTFreq()
+   $CATEGORY$
+      hbnumpy
+   $SUBCATEGORY$
+      Fourier transform and signals
+   $ONELINER$
+      frequencies of nd_FFT() result
+   $SYNTAX$
+      nd_FFTFreq( <nN> [, <nD>=1] ) --> pND
+   $ARGUMENTS$
+      <nN>           transform length
+      <nD>           sample spacing (1 / sample rate)
+   $RETURNS$
+      <pND>          frequency of each bin
+   $DESCRIPTION$
+      Frequencies of nd_FFT() result.
+   $EXAMPLES$
+      ? nd_ToString( nd_FFTFreq( 4 ) )   // --> [0, 0.25, -0.5, -0.25]
+   $STATUS$
+      Ready
+   $COMPLIANCE$
+      Harbour extension, NumPy equivalent: numpy.fft.fftfreq().
+   $PLATFORMS$
+      All
+   $FILES$
+      Library is hbnumpy.
+   $SEEALSO$
+      nd_RFFTFreq(), nd_FFTShift()
+   $END$
+ */
+
+/* $DOC$
+   $NAME$
+      nd_RFFTFreq()
+   $CATEGORY$
+      hbnumpy
+   $SUBCATEGORY$
+      Fourier transform and signals
+   $ONELINER$
+      frequencies of nd_RFFT() result
+   $SYNTAX$
+      nd_RFFTFreq( <nN> [, <nD>=1] ) --> pND
+   $ARGUMENTS$
+      <nN>           transform length
+      <nD>           sample spacing
+   $RETURNS$
+      <pND>          n/2 + 1 frequencies
+   $DESCRIPTION$
+      Frequencies of nd_RFFT() result.
+   $EXAMPLES$
+      ? nd_ToString( nd_RFFTFreq( 100, 0.01 ) )   // --> [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50]
+   $STATUS$
+      Ready
+   $COMPLIANCE$
+      Harbour extension, NumPy equivalent: numpy.fft.rfftfreq().
+   $PLATFORMS$
+      All
+   $FILES$
+      Library is hbnumpy.
+   $SEEALSO$
+      nd_RFFT()
+   $END$
+ */
+
+/* $DOC$
+   $NAME$
+      nd_FFTShift()
+   $CATEGORY$
+      hbnumpy
+   $SUBCATEGORY$
+      Fourier transform and signals
+   $ONELINER$
+      move zero frequency to the center
+   $SYNTAX$
+      nd_FFTShift( <pND> [, <nAxis>] ) --> pND
+   $ARGUMENTS$
+      <pND>          ND array (pointer returned by nd_*() functions) or TNDArray object
+      <nAxis>        axis, default all axes
+   $RETURNS$
+      <pND>          rolled copy
+   $DESCRIPTION$
+      Move zero frequency to the center.
+   $EXAMPLES$
+      ? nd_ToString( nd_FFTShift( nd_Range( 0, 4 ) ) )   // --> [3, 4, 0, 1, 2]
+   $STATUS$
+      Ready
+   $COMPLIANCE$
+      Harbour extension, NumPy equivalent: numpy.fft.fftshift().
+   $PLATFORMS$
+      All
+   $FILES$
+      Library is hbnumpy.
+   $SEEALSO$
+      nd_IFFTShift()
+   $END$
+ */
+
+/* $DOC$
+   $NAME$
+      nd_IFFTShift()
+   $CATEGORY$
+      hbnumpy
+   $SUBCATEGORY$
+      Fourier transform and signals
+   $ONELINER$
+      inverse of nd_FFTShift()
+   $SYNTAX$
+      nd_IFFTShift( <pND> [, <nAxis>] ) --> pND
+   $ARGUMENTS$
+      <pND>          ND array (pointer returned by nd_*() functions) or TNDArray object
+      <nAxis>        axis, default all axes
+   $RETURNS$
+      <pND>          rolled copy
+   $DESCRIPTION$
+      Inverse of nd_FFTShift().
+   $EXAMPLES$
+      ? nd_ToString( nd_IFFTShift( nd_FromArray( { 3, 4, 0, 1, 2 } ) ) )   // --> [0, 1, 2, 3, 4]
+   $STATUS$
+      Ready
+   $COMPLIANCE$
+      Harbour extension, NumPy equivalent: numpy.fft.ifftshift().
+   $PLATFORMS$
+      All
+   $FILES$
+      Library is hbnumpy.
+   $SEEALSO$
+      nd_FFTShift()
+   $END$
+ */
+
+/* $DOC$
+   $NAME$
+      nd_CAbs()
+   $CATEGORY$
+      hbnumpy
+   $SUBCATEGORY$
+      Fourier transform and signals
+   $ONELINER$
+      magnitude of complex numbers
+   $SYNTAX$
+      nd_CAbs( <pRe>, <pIm> ) --> pND
+   $ARGUMENTS$
+      <pRe>, <pIm>   real and imaginary parts
+   $RETURNS$
+      <pND>          sqrt(re^2 + im^2), e.g. amplitude spectrum
+   $DESCRIPTION$
+      Magnitude of complex numbers.
+   $EXAMPLES$
+      ? nd_ToString( nd_CAbs( nd_FromArray( { 3 } ), nd_FromArray( { 4 } ) ) )   // --> [5]
+   $STATUS$
+      Ready
+   $COMPLIANCE$
+      Harbour extension, NumPy equivalent: numpy.abs() of complex array.
+   $PLATFORMS$
+      All
+   $FILES$
+      Library is hbnumpy.
+   $SEEALSO$
+      nd_Angle()
+   $END$
+ */
+
+/* $DOC$
+   $NAME$
+      nd_Angle()
+   $CATEGORY$
+      hbnumpy
+   $SUBCATEGORY$
+      Fourier transform and signals
+   $ONELINER$
+      phase of complex numbers
+   $SYNTAX$
+      nd_Angle( <pRe>, <pIm> ) --> pND
+   $ARGUMENTS$
+      <pRe>, <pIm>   real and imaginary parts
+   $RETURNS$
+      <pND>          angle in radians -pi..pi
+   $DESCRIPTION$
+      Phase of complex numbers.
+   $EXAMPLES$
+      ? nd_ToString( nd_Angle( nd_FromArray( { 0 } ), nd_FromArray( { 1 } ) ) )   // --> [1.570796327]
+   $STATUS$
+      Ready
+   $COMPLIANCE$
+      Harbour extension, NumPy equivalent: numpy.angle().
+   $PLATFORMS$
+      All
+   $FILES$
+      Library is hbnumpy.
+   $SEEALSO$
+      nd_CAbs()
+   $END$
+ */
+
+/* $DOC$
+   $NAME$
+      nd_Convolve()
+   $CATEGORY$
+      hbnumpy
+   $SUBCATEGORY$
+      Fourier transform and signals
+   $ONELINER$
+      convolution
+   $SYNTAX$
+      nd_Convolve( <pA>, <pV> [, <cMode>="full"] ) --> pND
+   $ARGUMENTS$
+      <pA>, <pV>     1D arrays
+      <cMode>        "full", "same" (length of longer input) or "valid"
+                     (only full overlap)
+   $RETURNS$
+      <pND>          convolution
+   $DESCRIPTION$
+      Long inputs are computed by FFT, short ones directly.
+   $EXAMPLES$
+      a := nd_FromArray( { 1, 2, 3 } )
+      v := nd_FromArray( { 0, 1, 0.5 } )
+      ? nd_ToString( nd_Convolve( a, v ) )   // --> [0, 1, 2.5, 4, 1.5]
+      ? nd_ToString( nd_Convolve( a, v, "same" ) )   // --> [1, 2.5, 4]
+   $STATUS$
+      Ready
+   $COMPLIANCE$
+      Harbour extension, NumPy equivalent: numpy.convolve().
+   $PLATFORMS$
+      All
+   $FILES$
+      Library is hbnumpy.
+   $SEEALSO$
+      nd_Correlate(), nd_PolyMul()
+   $END$
+ */
+
+/* $DOC$
+   $NAME$
+      nd_Correlate()
+   $CATEGORY$
+      hbnumpy
+   $SUBCATEGORY$
+      Fourier transform and signals
+   $ONELINER$
+      cross-correlation
+   $SYNTAX$
+      nd_Correlate( <pA>, <pV> [, <cMode>="valid"] ) --> pND
+   $ARGUMENTS$
+      <pA>, <pV>     1D arrays
+      <cMode>        "valid", "same" or "full"
+   $RETURNS$
+      <pND>          correlation
+   $DESCRIPTION$
+      Cross-correlation.
+   $EXAMPLES$
+      a := nd_FromArray( { 1, 2, 3 } )
+      v := nd_FromArray( { 0, 1, 0.5 } )
+      ? nd_ToString( nd_Correlate( a, v ) )   // --> [3.5]
+      ? nd_ToString( nd_Correlate( a, v, "full" ) )   // --> [0.5, 2, 3.5, 3, 0]
+   $STATUS$
+      Ready
+   $COMPLIANCE$
+      Harbour extension, NumPy equivalent: numpy.correlate().
+   $PLATFORMS$
+      All
+   $FILES$
+      Library is hbnumpy.
+   $SEEALSO$
+      nd_Convolve()
+   $END$
+ */

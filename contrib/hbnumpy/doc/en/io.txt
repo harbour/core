@@ -1,0 +1,164 @@
+/* $DOC$
+   $NAME$
+      nd_FromText()
+   $CATEGORY$
+      hbnumpy
+   $SUBCATEGORY$
+      Text (CSV) input and output
+   $ONELINER$
+      parse CSV text
+   $SYNTAX$
+      nd_FromText( <cText> [, <cDelim>] [, <nSkipRows>] [, <aUseCols>] [, <cDecimal>] [, @<aHeader>] ) --> pND
+   $ARGUMENTS$
+      <cText>        text with lines of numbers
+      <cDelim>       one character field separator, default ","; " " means any
+                     run of spaces and tabs
+      <nSkipRows>    number of lines to skip at the beginning (header)
+      <aUseCols>     1-based column numbers to read, negative from the end
+      <cDecimal>     decimal separator, "," for files like "1,5;2,25"
+      @<aHeader>     by reference: receives fields of the last skipped line
+                     (column names)
+   $RETURNS$
+      <pND>          matrix (rows x columns)
+   $DESCRIPTION$
+      Empty lines and lines starting with # are ignored, "quoted" fields and
+      UTF-8 BOM are supported. Empty or non-numeric fields become NaN
+      (missing values) - see nd_NanMean(), nd_NanToNum(). Lines with
+      different number of columns raise run-time error. Numbers are
+      converted exactly (also scientific notation).
+   $EXAMPLES$
+      x := nd_FromText( "a;b" + Chr( 10 ) + "1,5;2" + Chr( 10 ) + "3;" , ";", 1, NIL, ",", @h )
+      ? h[ 2 ]   // --> "b"
+      ? nd_ToString( x )   // --> [[1.5, 2], [3, nan]]
+   $STATUS$
+      Ready
+   $COMPLIANCE$
+      Harbour extension, NumPy equivalent: numpy.genfromtxt().
+   $PLATFORMS$
+      All
+   $FILES$
+      Library is hbnumpy.
+   $SEEALSO$
+      nd_LoadTxt(), nd_ToText()
+   $END$
+ */
+
+/* $DOC$
+   $NAME$
+      nd_LoadTxt()
+   $CATEGORY$
+      hbnumpy
+   $SUBCATEGORY$
+      Text (CSV) input and output
+   $ONELINER$
+      read CSV file
+   $SYNTAX$
+      nd_LoadTxt( <cFile> [, <cDelim>] [, <nSkipRows>] [, <aUseCols>] [, <cDecimal>] [, @<aHeader>] ) --> pND
+   $ARGUMENTS$
+      <cFile>        file name
+      <cDelim>       one character field separator, default ","; " " means any
+                     run of spaces and tabs
+      <nSkipRows>    number of lines to skip at the beginning (header)
+      <aUseCols>     1-based column numbers to read, negative from the end
+      <cDecimal>     decimal separator, "," for files like "1,5;2,25"
+      @<aHeader>     by reference: receives fields of the last skipped line
+                     (column names)
+   $RETURNS$
+      <pND>          matrix, NIL when file cannot be read
+   $DESCRIPTION$
+      Empty lines and lines starting with # are ignored, "quoted" fields and
+      UTF-8 BOM are supported. Empty or non-numeric fields become NaN
+      (missing values) - see nd_NanMean(), nd_NanToNum(). Lines with
+      different number of columns raise run-time error. Numbers are
+      converted exactly (also scientific notation).
+   $EXAMPLES$
+      c := hb_DirTemp() + "hbnumpy_doc.csv"
+      nd_SaveTxt( c, nd_FromArray( { { 1, 2 }, { 3, 4 } } ), ";", NIL, { "x", "y" } )
+      ? nd_ToString( nd_LoadTxt( c, ";", 1 ) )   // --> [[1, 2], [3, 4]]
+      FErase( c )
+   $STATUS$
+      Ready
+   $COMPLIANCE$
+      Harbour extension, NumPy equivalent: numpy.genfromtxt().
+   $PLATFORMS$
+      All
+   $FILES$
+      Library is hbnumpy.
+   $SEEALSO$
+      nd_SaveTxt(), nd_FromText()
+   $END$
+ */
+
+/* $DOC$
+   $NAME$
+      nd_ToText()
+   $CATEGORY$
+      hbnumpy
+   $SUBCATEGORY$
+      Text (CSV) input and output
+   $ONELINER$
+      array as CSV text
+   $SYNTAX$
+      nd_ToText( <pND> [, <cDelim>] [, <cDecimal>] [, <aHeader>] ) --> cText
+   $ARGUMENTS$
+      <pND>          1D array (one column) or matrix
+      <cDelim>       field separator, default ","
+      <cDecimal>     decimal separator, default "."
+      <aHeader>      column names written as first line
+   $RETURNS$
+      <cText>        lines of values
+   $DESCRIPTION$
+      Numbers are written with the shortest text which reads back to exactly
+      the same value; NaN as nan, infinity as inf / -inf.
+   $EXAMPLES$
+      ? nd_ToText( nd_FromArray( { { 1.5, 2 } } ), ";", ",", { "a", "b" } ) == "a;b" + Chr( 10 ) + "1,5;2" + Chr( 10 )   // --> .T.
+   $STATUS$
+      Ready
+   $COMPLIANCE$
+      Harbour extension, NumPy equivalent: numpy.savetxt().
+   $PLATFORMS$
+      All
+   $FILES$
+      Library is hbnumpy.
+   $SEEALSO$
+      nd_SaveTxt(), nd_FromText()
+   $END$
+ */
+
+/* $DOC$
+   $NAME$
+      nd_SaveTxt()
+   $CATEGORY$
+      hbnumpy
+   $SUBCATEGORY$
+      Text (CSV) input and output
+   $ONELINER$
+      write CSV file
+   $SYNTAX$
+      nd_SaveTxt( <cFile>, <pND> [, <cDelim>] [, <cDecimal>] [, <aHeader>] ) --> lOk
+   $ARGUMENTS$
+      <cFile>        file name
+      <pND>          1D array or matrix
+      <cDelim>       field separator, default ","
+      <cDecimal>     decimal separator, default "."
+      <aHeader>      column names written as first line
+   $RETURNS$
+      <lOk>          .T. when file was written
+   $DESCRIPTION$
+      Write CSV file.
+   $EXAMPLES$
+      c := hb_DirTemp() + "hbnumpy_doc2.csv"
+      ? nd_SaveTxt( c, nd_Range( 1, 3 ) )   // --> .T.
+      FErase( c )
+   $STATUS$
+      Ready
+   $COMPLIANCE$
+      Harbour extension, NumPy equivalent: numpy.savetxt().
+   $PLATFORMS$
+      All
+   $FILES$
+      Library is hbnumpy.
+   $SEEALSO$
+      nd_LoadTxt(), nd_ToText()
+   $END$
+ */

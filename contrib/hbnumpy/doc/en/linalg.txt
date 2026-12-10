@@ -1,0 +1,724 @@
+/* $DOC$
+   $NAME$
+      nd_Det()
+   $CATEGORY$
+      hbnumpy
+   $SUBCATEGORY$
+      Linear algebra
+   $ONELINER$
+      determinant
+   $SYNTAX$
+      nd_Det( <pMatrix> ) --> nDet
+   $ARGUMENTS$
+      <pMatrix>      square matrix (2D ND array)
+   $RETURNS$
+      <nDet>         determinant
+   $DESCRIPTION$
+      Computed by LU decomposition with partial pivoting.
+   $EXAMPLES$
+      ? Round( nd_Det( nd_FromArray( { { 4, 3 }, { 6, 3 } } ) ), 10 )   // --> -6
+   $STATUS$
+      Ready
+   $COMPLIANCE$
+      Harbour extension, NumPy equivalent: numpy.linalg.det().
+   $PLATFORMS$
+      All
+   $FILES$
+      Library is hbnumpy.
+   $SEEALSO$
+      nd_Inv(), nd_LU()
+   $END$
+ */
+
+/* $DOC$
+   $NAME$
+      nd_Solve()
+   $CATEGORY$
+      hbnumpy
+   $SUBCATEGORY$
+      Linear algebra
+   $ONELINER$
+      solve linear equations A x = B
+   $SYNTAX$
+      nd_Solve( <pA>, <pB> ) --> pX
+   $ARGUMENTS$
+      <pA>           square coefficient matrix
+      <pB>           right side vector or matrix
+   $RETURNS$
+      <pX>           solution
+   $DESCRIPTION$
+      Singular or not converging problems raise run-time error EG_NUMERR (subcode 3014).
+   $EXAMPLES$
+      a := nd_FromArray( { { 4, 3 }, { 6, 3 } } )   // 4x + 3y = 10, 6x + 3y = 12
+      ? nd_AllClose( nd_Solve( a, nd_FromArray( { 10, 12 } ) ), nd_FromArray( { 1, 2 } ) )   // --> .T.
+   $STATUS$
+      Ready
+   $COMPLIANCE$
+      Harbour extension, NumPy equivalent: numpy.linalg.solve().
+   $PLATFORMS$
+      All
+   $FILES$
+      Library is hbnumpy.
+   $SEEALSO$
+      nd_Inv(), nd_LstSq()
+   $END$
+ */
+
+/* $DOC$
+   $NAME$
+      nd_Inv()
+   $CATEGORY$
+      hbnumpy
+   $SUBCATEGORY$
+      Linear algebra
+   $ONELINER$
+      inverse matrix
+   $SYNTAX$
+      nd_Inv( <pMatrix> ) --> pInverse
+   $ARGUMENTS$
+      <pMatrix>      square matrix (2D ND array)
+   $RETURNS$
+      <pInverse>     inverse matrix
+   $DESCRIPTION$
+      Singular or not converging problems raise run-time error EG_NUMERR (subcode 3014).
+   $EXAMPLES$
+      a := nd_FromArray( { { 4, 7 }, { 2, 6 } } )
+      ? nd_AllClose( nd_Inv( a ), nd_FromArray( { { 0.6, -0.7 }, { -0.2, 0.4 } } ) )   // --> .T.
+   $STATUS$
+      Ready
+   $COMPLIANCE$
+      Harbour extension, NumPy equivalent: numpy.linalg.inv().
+   $PLATFORMS$
+      All
+   $FILES$
+      Library is hbnumpy.
+   $SEEALSO$
+      nd_Solve(), nd_Pinv(), nd_Det()
+   $END$
+ */
+
+/* $DOC$
+   $NAME$
+      nd_MatrixPower()
+   $CATEGORY$
+      hbnumpy
+   $SUBCATEGORY$
+      Linear algebra
+   $ONELINER$
+      integer power of square matrix
+   $SYNTAX$
+      nd_MatrixPower( <pMatrix>, <nPower> ) --> pND
+   $ARGUMENTS$
+      <pMatrix>      square matrix (2D ND array)
+      <nPower>       integer; 0 gives identity, negative uses inverse
+   $RETURNS$
+      <pND>          matrix power
+   $DESCRIPTION$
+      Integer power of square matrix.
+   $EXAMPLES$
+      ? nd_ToString( nd_MatrixPower( nd_FromArray( { { 1, 1 }, { 1, 0 } } ), 5 ) )   // --> [[8, 5], [5, 3]]
+   $STATUS$
+      Ready
+   $COMPLIANCE$
+      Harbour extension, NumPy equivalent: numpy.linalg.matrix_power().
+   $PLATFORMS$
+      All
+   $FILES$
+      Library is hbnumpy.
+   $SEEALSO$
+      nd_MatMul()
+   $END$
+ */
+
+/* $DOC$
+   $NAME$
+      nd_LU()
+   $CATEGORY$
+      hbnumpy
+   $SUBCATEGORY$
+      Linear algebra
+   $ONELINER$
+      LU decomposition
+   $SYNTAX$
+      nd_LU( <pMatrix> ) --> { pP, pL, pU }
+   $ARGUMENTS$
+      <pMatrix>      square matrix (2D ND array)
+   $RETURNS$
+      { <pP>, <pL>, <pU> }
+         permutation, unit lower and upper triangular matrix,
+         A = P @ L @ U
+   $DESCRIPTION$
+      LU decomposition.
+   $EXAMPLES$
+      a := nd_FromArray( { { 4, 3 }, { 6, 3 } } )
+      r := nd_LU( a )
+      ? nd_AllClose( nd_MatMul( nd_MatMul( r[ 1 ], r[ 2 ] ), r[ 3 ] ), a )   // --> .T.
+   $STATUS$
+      Ready
+   $COMPLIANCE$
+      Harbour extension, NumPy equivalent: scipy.linalg.lu().
+   $PLATFORMS$
+      All
+   $FILES$
+      Library is hbnumpy.
+   $SEEALSO$
+      nd_Det(), nd_Solve()
+   $END$
+ */
+
+/* $DOC$
+   $NAME$
+      nd_Cholesky()
+   $CATEGORY$
+      hbnumpy
+   $SUBCATEGORY$
+      Linear algebra
+   $ONELINER$
+      Cholesky decomposition
+   $SYNTAX$
+      nd_Cholesky( <pMatrix> ) --> pL
+   $ARGUMENTS$
+      <pMatrix>      symmetric positive definite matrix
+   $RETURNS$
+      <pL>           lower triangular matrix with A = L @ L^T
+   $DESCRIPTION$
+      Singular or not converging problems raise run-time error EG_NUMERR (subcode 3014).
+   $EXAMPLES$
+      l := nd_Cholesky( nd_FromArray( { { 4, 2 }, { 2, 3 } } ) )
+      ? nd_ToString( l )   // --> [[2, 0], [1, 1.414213562]]
+   $STATUS$
+      Ready
+   $COMPLIANCE$
+      Harbour extension, NumPy equivalent: numpy.linalg.cholesky().
+   $PLATFORMS$
+      All
+   $FILES$
+      Library is hbnumpy.
+   $SEEALSO$
+      nd_LU(), nd_QR()
+   $END$
+ */
+
+/* $DOC$
+   $NAME$
+      nd_QR()
+   $CATEGORY$
+      hbnumpy
+   $SUBCATEGORY$
+      Linear algebra
+   $ONELINER$
+      QR decomposition
+   $SYNTAX$
+      nd_QR( <pMatrix> ) --> { pQ, pR }
+   $ARGUMENTS$
+      <pMatrix>      matrix m x n
+   $RETURNS$
+      { <pQ>, <pR> } Q (m x k) with orthonormal columns and upper triangular
+                     R (k x n), k = min(m,n), A = Q @ R (reduced form)
+   $DESCRIPTION$
+      Householder reflections.
+   $EXAMPLES$
+      a := nd_FromArray( { { 1, 2 }, { 3, 4 }, { 5, 6 } } )
+      r := nd_QR( a )
+      ? nd_AllClose( nd_MatMul( r[ 1 ], r[ 2 ] ), a )   // --> .T.
+      ? nd_AllClose( nd_MatMul( nd_Transpose( r[ 1 ] ), r[ 1 ] ), nd_Eye( 2 ) )   // --> .T.
+   $STATUS$
+      Ready
+   $COMPLIANCE$
+      Harbour extension, NumPy equivalent: numpy.linalg.qr().
+   $PLATFORMS$
+      All
+   $FILES$
+      Library is hbnumpy.
+   $SEEALSO$
+      nd_LstSq()
+   $END$
+ */
+
+/* $DOC$
+   $NAME$
+      nd_EigH()
+   $CATEGORY$
+      hbnumpy
+   $SUBCATEGORY$
+      Linear algebra
+   $ONELINER$
+      eigenvalues and eigenvectors of symmetric matrix
+   $SYNTAX$
+      nd_EigH( <pMatrix> ) --> { pValues, pVectors }
+   $ARGUMENTS$
+      <pMatrix>      symmetric matrix (only lower triangle is used)
+   $RETURNS$
+      { <pValues>, <pVectors> }
+         eigenvalues ascending, eigenvectors as columns
+   $DESCRIPTION$
+      Jacobi method, A @ v = w * v.
+   $EXAMPLES$
+      s := nd_FromArray( { { 2, 1 }, { 1, 2 } } )
+      r := nd_EigH( s )
+      ? nd_AllClose( r[ 1 ], nd_FromArray( { 1, 3 } ) )   // --> .T.
+      ? nd_AllClose( nd_MatMul( s, r[ 2 ] ), nd_Mul( r[ 2 ], r[ 1 ] ) )   // --> .T.
+   $STATUS$
+      Ready
+   $COMPLIANCE$
+      Harbour extension, NumPy equivalent: numpy.linalg.eigh().
+   $PLATFORMS$
+      All
+   $FILES$
+      Library is hbnumpy.
+   $SEEALSO$
+      nd_EigValsH(), nd_Eig()
+   $END$
+ */
+
+/* $DOC$
+   $NAME$
+      nd_EigValsH()
+   $CATEGORY$
+      hbnumpy
+   $SUBCATEGORY$
+      Linear algebra
+   $ONELINER$
+      eigenvalues of symmetric matrix
+   $SYNTAX$
+      nd_EigValsH( <pMatrix> ) --> pValues
+   $ARGUMENTS$
+      <pMatrix>      symmetric matrix
+   $RETURNS$
+      <pValues>      eigenvalues ascending
+   $DESCRIPTION$
+      Eigenvalues of symmetric matrix.
+   $EXAMPLES$
+      ? nd_AllClose( nd_EigValsH( nd_FromArray( { { 2, 1 }, { 1, 2 } } ) ), nd_FromArray( { 1, 3 } ) )   // --> .T.
+   $STATUS$
+      Ready
+   $COMPLIANCE$
+      Harbour extension, NumPy equivalent: numpy.linalg.eigvalsh().
+   $PLATFORMS$
+      All
+   $FILES$
+      Library is hbnumpy.
+   $SEEALSO$
+      nd_EigH()
+   $END$
+ */
+
+/* $DOC$
+   $NAME$
+      nd_Eig()
+   $CATEGORY$
+      hbnumpy
+   $SUBCATEGORY$
+      Linear algebra
+   $ONELINER$
+      eigenvalues and eigenvectors of any square matrix
+   $SYNTAX$
+      nd_Eig( <pMatrix> ) --> { pWRe, pWIm, pVRe, pVIm }
+   $ARGUMENTS$
+      <pMatrix>      square matrix (2D ND array)
+   $RETURNS$
+      { <pWRe>, <pWIm>, <pVRe>, <pVIm> }
+         eigenvalues w = WRe + i*WIm and eigenvectors (unit
+         length columns) V = VRe + i*VIm
+   $DESCRIPTION$
+      Complex values are returned as pairs of real arrays (real and imaginary
+      part). Complex eigenvalues come in conjugate pairs, the one with positive
+      imaginary part first. Hessenberg reduction and shifted QR algorithm.
+      Singular or not converging problems raise run-time error EG_NUMERR (subcode 3014).
+   $EXAMPLES$
+      r := nd_Eig( nd_FromArray( { { 0, -1 }, { 1, 0 } } ) )   // rotation by 90 degrees
+      ? nd_ToString( r[ 1 ] )   // --> [0, 0]
+      ? nd_ToString( r[ 2 ] )   // --> [1, -1]
+   $STATUS$
+      Ready
+   $COMPLIANCE$
+      Harbour extension, NumPy equivalent: numpy.linalg.eig().
+   $PLATFORMS$
+      All
+   $FILES$
+      Library is hbnumpy.
+   $SEEALSO$
+      nd_EigVals(), nd_EigH(), nd_Roots()
+   $END$
+ */
+
+/* $DOC$
+   $NAME$
+      nd_EigVals()
+   $CATEGORY$
+      hbnumpy
+   $SUBCATEGORY$
+      Linear algebra
+   $ONELINER$
+      eigenvalues of any square matrix
+   $SYNTAX$
+      nd_EigVals( <pMatrix> ) --> { pWRe, pWIm }
+   $ARGUMENTS$
+      <pMatrix>      square matrix (2D ND array)
+   $RETURNS$
+      { <pWRe>, <pWIm> }
+         real and imaginary parts of eigenvalues
+   $DESCRIPTION$
+      Eigenvalues of any square matrix.
+   $EXAMPLES$
+      r := nd_EigVals( nd_FromArray( { { 2, 0 }, { 0, 3 } } ) )
+      ? nd_ToString( r[ 1 ] )   // --> [2, 3]
+   $STATUS$
+      Ready
+   $COMPLIANCE$
+      Harbour extension, NumPy equivalent: numpy.linalg.eigvals().
+   $PLATFORMS$
+      All
+   $FILES$
+      Library is hbnumpy.
+   $SEEALSO$
+      nd_Eig()
+   $END$
+ */
+
+/* $DOC$
+   $NAME$
+      nd_SVD()
+   $CATEGORY$
+      hbnumpy
+   $SUBCATEGORY$
+      Linear algebra
+   $ONELINER$
+      singular value decomposition
+   $SYNTAX$
+      nd_SVD( <pMatrix> ) --> { pU, pS, pVt }
+   $ARGUMENTS$
+      <pMatrix>      matrix m x n
+   $RETURNS$
+      { <pU>, <pS>, <pVt> }
+         A = U @ diag(S) @ Vt, singular values descending
+         (reduced form, NumPy full_matrices=False)
+   $DESCRIPTION$
+      One-sided Jacobi method.
+   $EXAMPLES$
+      a := nd_FromArray( { { 3, 0 }, { 0, 4 } } )
+      r := nd_SVD( a )
+      ? nd_ToString( r[ 2 ] )   // --> [4, 3]
+      ? nd_AllClose( nd_MatMul( nd_Mul( r[ 1 ], r[ 2 ] ), r[ 3 ] ), a )   // --> .T.
+   $STATUS$
+      Ready
+   $COMPLIANCE$
+      Harbour extension, NumPy equivalent: numpy.linalg.svd().
+   $PLATFORMS$
+      All
+   $FILES$
+      Library is hbnumpy.
+   $SEEALSO$
+      nd_Pinv(), nd_MatrixRank()
+   $END$
+ */
+
+/* $DOC$
+   $NAME$
+      nd_MatrixRank()
+   $CATEGORY$
+      hbnumpy
+   $SUBCATEGORY$
+      Linear algebra
+   $ONELINER$
+      rank of matrix
+   $SYNTAX$
+      nd_MatrixRank( <pMatrix> [, <nTol>] ) --> nRank
+   $ARGUMENTS$
+      <pMatrix>      matrix
+      <nTol>         singular values below are treated as zero
+   $RETURNS$
+      <nRank>        number of linearly independent rows/columns
+   $DESCRIPTION$
+      Rank of matrix.
+   $EXAMPLES$
+      ? nd_MatrixRank( nd_FromArray( { { 1, 2 }, { 2, 4 } } ) )   // --> 1
+   $STATUS$
+      Ready
+   $COMPLIANCE$
+      Harbour extension, NumPy equivalent: numpy.linalg.matrix_rank().
+   $PLATFORMS$
+      All
+   $FILES$
+      Library is hbnumpy.
+   $SEEALSO$
+      nd_SVD()
+   $END$
+ */
+
+/* $DOC$
+   $NAME$
+      nd_Cond()
+   $CATEGORY$
+      hbnumpy
+   $SUBCATEGORY$
+      Linear algebra
+   $ONELINER$
+      condition number
+   $SYNTAX$
+      nd_Cond( <pMatrix> ) --> nCond
+   $ARGUMENTS$
+      <pMatrix>      matrix
+   $RETURNS$
+      <nCond>        largest / smallest singular value; large value means results
+                     of nd_Solve() are sensitive to rounding
+   $DESCRIPTION$
+      Condition number.
+   $EXAMPLES$
+      ? Round( nd_Cond( nd_Eye( 3 ) ), 10 )   // --> 1
+   $STATUS$
+      Ready
+   $COMPLIANCE$
+      Harbour extension, NumPy equivalent: numpy.linalg.cond().
+   $PLATFORMS$
+      All
+   $FILES$
+      Library is hbnumpy.
+   $SEEALSO$
+      nd_SVD()
+   $END$
+ */
+
+/* $DOC$
+   $NAME$
+      nd_Pinv()
+   $CATEGORY$
+      hbnumpy
+   $SUBCATEGORY$
+      Linear algebra
+   $ONELINER$
+      pseudo-inverse
+   $SYNTAX$
+      nd_Pinv( <pMatrix> [, <nRCond>=1e-15] ) --> pND
+   $ARGUMENTS$
+      <pMatrix>      any matrix m x n
+      <nRCond>       relative cutoff for small singular values
+   $RETURNS$
+      <pND>          Moore-Penrose pseudo-inverse (n x m)
+   $DESCRIPTION$
+      Pseudo-inverse.
+   $EXAMPLES$
+      a := nd_FromArray( { { 1, 2 }, { 3, 4 }, { 5, 6 } } )
+      ? nd_AllClose( nd_MatMul( nd_MatMul( a, nd_Pinv( a ) ), a ), a )   // --> .T.
+   $STATUS$
+      Ready
+   $COMPLIANCE$
+      Harbour extension, NumPy equivalent: numpy.linalg.pinv().
+   $PLATFORMS$
+      All
+   $FILES$
+      Library is hbnumpy.
+   $SEEALSO$
+      nd_Inv(), nd_LstSq()
+   $END$
+ */
+
+/* $DOC$
+   $NAME$
+      nd_LstSq()
+   $CATEGORY$
+      hbnumpy
+   $SUBCATEGORY$
+      Linear algebra
+   $ONELINER$
+      least squares solution
+   $SYNTAX$
+      nd_LstSq( <pA>, <pB> [, <nRCond>] ) --> pX
+   $ARGUMENTS$
+      <pA>           matrix m x n
+      <pB>           vector (m) or matrix (m x k)
+   $RETURNS$
+      <pX>           x minimizing ||A x - B||
+   $DESCRIPTION$
+      Only the solution is returned (NumPy returns also residuals, rank...).
+   $EXAMPLES$
+      a := nd_FromArray( { { 0, 1 }, { 1, 1 }, { 2, 1 } } )   // points of line y = 2x + 1
+      ? nd_AllClose( nd_LstSq( a, nd_FromArray( { 1, 3, 5 } ) ), nd_FromArray( { 2, 1 } ) )   // --> .T.
+   $STATUS$
+      Ready
+   $COMPLIANCE$
+      Harbour extension, NumPy equivalent: numpy.linalg.lstsq().
+   $PLATFORMS$
+      All
+   $FILES$
+      Library is hbnumpy.
+   $SEEALSO$
+      nd_PolyFit(), nd_Pinv()
+   $END$
+ */
+
+/* $DOC$
+   $NAME$
+      nd_Norm()
+   $CATEGORY$
+      hbnumpy
+   $SUBCATEGORY$
+      Linear algebra
+   $ONELINER$
+      vector or matrix norm
+   $SYNTAX$
+      nd_Norm( <pND> [, <xOrd>] ) --> nNorm
+   $ARGUMENTS$
+      <pND>          ND array (pointer returned by nd_*() functions) or TNDArray object
+      <xOrd>         vector: default 2 (length), <nP> p-norm, "inf" max |x|,
+                     "-inf" min |x|; matrix: default "fro" (Frobenius), 1 max
+                     column sum, "inf" max row sum, 2 largest singular value,
+                     "nuc" sum of singular values
+   $RETURNS$
+      <nNorm>        norm
+   $DESCRIPTION$
+      Vector or matrix norm.
+   $EXAMPLES$
+      v := nd_FromArray( { 3, -4 } )
+      ? nd_Norm( v )   // --> 5
+      ? nd_Norm( v, 1 )   // --> 7
+      ? nd_Norm( v, "inf" )   // --> 4
+   $STATUS$
+      Ready
+   $COMPLIANCE$
+      Harbour extension, NumPy equivalent: numpy.linalg.norm().
+   $PLATFORMS$
+      All
+   $FILES$
+      Library is hbnumpy.
+   $END$
+ */
+
+/* $DOC$
+   $NAME$
+      nd_Trace()
+   $CATEGORY$
+      hbnumpy
+   $SUBCATEGORY$
+      Linear algebra
+   $ONELINER$
+      sum of diagonal
+   $SYNTAX$
+      nd_Trace( <pMatrix> ) --> nTrace
+   $ARGUMENTS$
+      <pMatrix>      matrix
+   $RETURNS$
+      <nTrace>       sum
+   $DESCRIPTION$
+      Sum of diagonal.
+   $EXAMPLES$
+      m := nd_FromArray( { { 1, 2 }, { 3, 4 } } )
+      ? nd_Trace( m )   // --> 5
+   $STATUS$
+      Ready
+   $COMPLIANCE$
+      Harbour extension, NumPy equivalent: numpy.trace().
+   $PLATFORMS$
+      All
+   $FILES$
+      Library is hbnumpy.
+   $SEEALSO$
+      nd_Diag()
+   $END$
+ */
+
+/* $DOC$
+   $NAME$
+      nd_Diag()
+   $CATEGORY$
+      hbnumpy
+   $SUBCATEGORY$
+      Linear algebra
+   $ONELINER$
+      diagonal matrix or diagonal of matrix
+   $SYNTAX$
+      nd_Diag( <pVector> ) --> pMatrix
+      nd_Diag( <pMatrix> ) --> pVector
+   $ARGUMENTS$
+      <pVector>|<pMatrix> 1D or 2D array
+   $RETURNS$
+      <pMatrix>|<pVector>
+         square matrix with vector on diagonal, or diagonal of matrix
+   $DESCRIPTION$
+      Diagonal matrix or diagonal of matrix.
+   $EXAMPLES$
+      ? nd_ToString( nd_Diag( nd_FromArray( { 1, 2 } ) ) )   // --> [[1, 0], [0, 2]]
+      m := nd_FromArray( { { 1, 2 }, { 3, 4 } } )
+      ? nd_ToString( nd_Diag( m ) )   // --> [1, 4]
+   $STATUS$
+      Ready
+   $COMPLIANCE$
+      Harbour extension, NumPy equivalent: numpy.diag().
+   $PLATFORMS$
+      All
+   $FILES$
+      Library is hbnumpy.
+   $SEEALSO$
+      nd_Eye(), nd_Trace()
+   $END$
+ */
+
+/* $DOC$
+   $NAME$
+      nd_Triu()
+   $CATEGORY$
+      hbnumpy
+   $SUBCATEGORY$
+      Linear algebra
+   $ONELINER$
+      upper triangle of matrix
+   $SYNTAX$
+      nd_Triu( <pMatrix> [, <nK>=0] ) --> pND
+   $ARGUMENTS$
+      <pMatrix>      matrix
+      <nK>           diagonal: 0 main, positive above, negative below
+   $RETURNS$
+      <pND>          copy with elements below the k-th diagonal set to zero
+   $DESCRIPTION$
+      Upper triangle of matrix.
+   $EXAMPLES$
+      m := nd_FromArray( { { 1, 2 }, { 3, 4 } } )
+      ? nd_ToString( nd_Triu( m ) )   // --> [[1, 2], [0, 4]]
+      ? nd_ToString( nd_Triu( m, 1 ) )   // --> [[0, 2], [0, 0]]
+   $STATUS$
+      Ready
+   $COMPLIANCE$
+      Harbour extension, NumPy equivalent: numpy.triu().
+   $PLATFORMS$
+      All
+   $FILES$
+      Library is hbnumpy.
+   $SEEALSO$
+      nd_Tril()
+   $END$
+ */
+
+/* $DOC$
+   $NAME$
+      nd_Tril()
+   $CATEGORY$
+      hbnumpy
+   $SUBCATEGORY$
+      Linear algebra
+   $ONELINER$
+      lower triangle of matrix
+   $SYNTAX$
+      nd_Tril( <pMatrix> [, <nK>=0] ) --> pND
+   $ARGUMENTS$
+      <pMatrix>      matrix
+      <nK>           diagonal: 0 main, positive above, negative below
+   $RETURNS$
+      <pND>          copy with elements above the k-th diagonal set to zero
+   $DESCRIPTION$
+      Lower triangle of matrix.
+   $EXAMPLES$
+      m := nd_FromArray( { { 1, 2 }, { 3, 4 } } )
+      ? nd_ToString( nd_Tril( m ) )   // --> [[1, 0], [3, 4]]
+      ? nd_ToString( nd_Tril( m, -1 ) )   // --> [[0, 0], [3, 0]]
+   $STATUS$
+      Ready
+   $COMPLIANCE$
+      Harbour extension, NumPy equivalent: numpy.tril().
+   $PLATFORMS$
+      All
+   $FILES$
+      Library is hbnumpy.
+   $SEEALSO$
+      nd_Triu()
+   $END$
+ */

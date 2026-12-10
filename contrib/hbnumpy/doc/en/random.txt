@@ -1,0 +1,562 @@
+/* $DOC$
+   $NAME$
+      nd_Seed()
+   $CATEGORY$
+      hbnumpy
+   $SUBCATEGORY$
+      Random numbers
+   $ONELINER$
+      initialize random generator
+   $SYNTAX$
+      nd_Seed( [<nSeed>] ) --> NIL
+   $ARGUMENTS$
+      <nSeed>        integer seed for repeatable sequence; without it new random
+                     start from time
+   $RETURNS$
+      NIL
+   $DESCRIPTION$
+      Generator xoshiro256** (the same family as current NumPy), each thread
+      has its own state. Use nd_Seed() for repeatable results. Not suitable
+      for cryptography.
+   $EXAMPLES$
+      nd_Seed( 42 )
+      a := nd_Rand( 3 )
+      nd_Seed( 42 )
+      ? nd_ArrayEqual( a, nd_Rand( 3 ) )   // --> .T.
+   $STATUS$
+      Ready
+   $COMPLIANCE$
+      Harbour extension, NumPy equivalent: numpy.random.seed().
+   $PLATFORMS$
+      All
+   $FILES$
+      Library is hbnumpy.
+   $SEEALSO$
+      nd_Rand()
+   $END$
+ */
+
+/* $DOC$
+   $NAME$
+      nd_Rand()
+   $CATEGORY$
+      hbnumpy
+   $SUBCATEGORY$
+      Random numbers
+   $ONELINER$
+      uniform random numbers in [0, 1)
+   $SYNTAX$
+      nd_Rand( [<xShape>] ) --> nValue | pND
+   $ARGUMENTS$
+      <xShape>       NIL - single number is returned, <nLen> or <aShape> - ND array
+   $RETURNS$
+      <nValue> | <pND>
+         random number(s)
+   $DESCRIPTION$
+      Generator xoshiro256** (the same family as current NumPy), each thread
+      has its own state. Use nd_Seed() for repeatable results. Not suitable
+      for cryptography.
+   $EXAMPLES$
+      ? hb_ValToExp( nd_Shape( nd_Rand( { 2, 3 } ) ) )   // --> "{2, 3}"
+      x := nd_Rand( 1000 )
+      ? nd_Min( x ) >= 0 .AND. nd_Max( x ) < 1   // --> .T.
+   $STATUS$
+      Ready
+   $COMPLIANCE$
+      Harbour extension, NumPy equivalent: numpy.random.random().
+   $PLATFORMS$
+      All
+   $FILES$
+      Library is hbnumpy.
+   $SEEALSO$
+      nd_Uniform(), nd_Seed()
+   $END$
+ */
+
+/* $DOC$
+   $NAME$
+      nd_Uniform()
+   $CATEGORY$
+      hbnumpy
+   $SUBCATEGORY$
+      Random numbers
+   $ONELINER$
+      uniform random numbers in [low, high)
+   $SYNTAX$
+      nd_Uniform( <nLow>, <nHigh> [, <xShape>] ) --> nValue | pND
+   $ARGUMENTS$
+      <nLow>, <nHigh> range
+      <xShape>        NIL - single number is returned, <nLen> or <aShape> - ND array
+   $RETURNS$
+      <nValue> | <pND>
+         random number(s)
+   $DESCRIPTION$
+      Uniform random numbers in [low, high).
+   $EXAMPLES$
+      x := nd_Uniform( 10, 20, 1000 )
+      ? nd_Min( x ) >= 10 .AND. nd_Max( x ) < 20   // --> .T.
+   $STATUS$
+      Ready
+   $COMPLIANCE$
+      Harbour extension, NumPy equivalent: numpy.random.uniform().
+   $PLATFORMS$
+      All
+   $FILES$
+      Library is hbnumpy.
+   $SEEALSO$
+      nd_Rand()
+   $END$
+ */
+
+/* $DOC$
+   $NAME$
+      nd_RandInt()
+   $CATEGORY$
+      hbnumpy
+   $SUBCATEGORY$
+      Random numbers
+   $ONELINER$
+      random integers, both ends included
+   $SYNTAX$
+      nd_RandInt( <nLow>, <nHigh> [, <xShape>] ) --> nValue | pND
+   $ARGUMENTS$
+      <nLow>, <nHigh> range, both included (like hb_RandomInt())
+      <xShape>        NIL - single number is returned, <nLen> or <aShape> - ND array
+   $RETURNS$
+      <nValue> | <pND>
+         random integer(s)
+   $DESCRIPTION$
+      Unbiased for any range.
+   $EXAMPLES$
+      x := nd_RandInt( 1, 6, 1000 )   // dice
+      ? nd_Min( x ) == 1 .AND. nd_Max( x ) == 6   // --> .T.
+   $STATUS$
+      Ready
+   $COMPLIANCE$
+      Harbour extension, NumPy equivalent: numpy.random.randint().
+      NumPy randint( low, high ) excludes high.
+   $PLATFORMS$
+      All
+   $FILES$
+      Library is hbnumpy.
+   $SEEALSO$
+      nd_Choice()
+   $END$
+ */
+
+/* $DOC$
+   $NAME$
+      nd_RandN()
+   $CATEGORY$
+      hbnumpy
+   $SUBCATEGORY$
+      Random numbers
+   $ONELINER$
+      standard normal random numbers
+   $SYNTAX$
+      nd_RandN( [<xShape>] ) --> nValue | pND
+   $ARGUMENTS$
+      <xShape>       NIL - single number is returned, <nLen> or <aShape> - ND array
+   $RETURNS$
+      <nValue> | <pND>
+         numbers with mean 0 and standard deviation 1
+   $DESCRIPTION$
+      Standard normal random numbers.
+   $EXAMPLES$
+      x := nd_RandN( 100000 )
+      ? Abs( nd_Mean( x ) ) < 0.02 .AND. Abs( nd_Std( x ) - 1 ) < 0.02   // --> .T.
+   $STATUS$
+      Ready
+   $COMPLIANCE$
+      Harbour extension, NumPy equivalent: numpy.random.standard_normal().
+   $PLATFORMS$
+      All
+   $FILES$
+      Library is hbnumpy.
+   $SEEALSO$
+      nd_Normal()
+   $END$
+ */
+
+/* $DOC$
+   $NAME$
+      nd_Normal()
+   $CATEGORY$
+      hbnumpy
+   $SUBCATEGORY$
+      Random numbers
+   $ONELINER$
+      normal (Gaussian) random numbers
+   $SYNTAX$
+      nd_Normal( <nMean>, <nStd> [, <xShape>] ) --> nValue | pND
+   $ARGUMENTS$
+      <nMean>        mean
+      <nStd>         standard deviation
+      <xShape>       NIL - single number is returned, <nLen> or <aShape> - ND array
+   $RETURNS$
+      <nValue> | <pND>
+         random number(s)
+   $DESCRIPTION$
+      Normal (Gaussian) random numbers.
+   $EXAMPLES$
+      x := nd_Normal( 10, 2, 100000 )
+      ? Abs( nd_Mean( x ) - 10 ) < 0.05   // --> .T.
+   $STATUS$
+      Ready
+   $COMPLIANCE$
+      Harbour extension, NumPy equivalent: numpy.random.normal().
+   $PLATFORMS$
+      All
+   $FILES$
+      Library is hbnumpy.
+   $SEEALSO$
+      nd_RandN(), nd_LogNormal()
+   $END$
+ */
+
+/* $DOC$
+   $NAME$
+      nd_LogNormal()
+   $CATEGORY$
+      hbnumpy
+   $SUBCATEGORY$
+      Random numbers
+   $ONELINER$
+      log-normal random numbers
+   $SYNTAX$
+      nd_LogNormal( <nMean>, <nSigma> [, <xShape>] ) --> nValue | pND
+   $ARGUMENTS$
+      <nMean>, <nSigma> mean and standard deviation of underlying normal distribution
+      <xShape>          NIL - single number is returned, <nLen> or <aShape> - ND array
+   $RETURNS$
+      <nValue> | <pND>
+         Exp() of normal random numbers
+   $DESCRIPTION$
+      Log-normal random numbers.
+   $EXAMPLES$
+      ? nd_Min( nd_LogNormal( 0, 1, 1000 ) ) > 0   // --> .T.
+   $STATUS$
+      Ready
+   $COMPLIANCE$
+      Harbour extension, NumPy equivalent: numpy.random.lognormal().
+   $PLATFORMS$
+      All
+   $FILES$
+      Library is hbnumpy.
+   $SEEALSO$
+      nd_Normal()
+   $END$
+ */
+
+/* $DOC$
+   $NAME$
+      nd_Exponential()
+   $CATEGORY$
+      hbnumpy
+   $SUBCATEGORY$
+      Random numbers
+   $ONELINER$
+      exponential random numbers
+   $SYNTAX$
+      nd_Exponential( [<nScale>=1] [, <xShape>] ) --> nValue | pND
+   $ARGUMENTS$
+      <nScale>       mean value (1 / rate)
+      <xShape>       NIL - single number is returned, <nLen> or <aShape> - ND array
+   $RETURNS$
+      <nValue> | <pND>
+         random number(s), e.g. waiting times
+   $DESCRIPTION$
+      Exponential random numbers.
+   $EXAMPLES$
+      x := nd_Exponential( 3, 100000 )
+      ? Abs( nd_Mean( x ) - 3 ) < 0.1   // --> .T.
+   $STATUS$
+      Ready
+   $COMPLIANCE$
+      Harbour extension, NumPy equivalent: numpy.random.exponential().
+   $PLATFORMS$
+      All
+   $FILES$
+      Library is hbnumpy.
+   $SEEALSO$
+      nd_Gamma(), nd_Poisson()
+   $END$
+ */
+
+/* $DOC$
+   $NAME$
+      nd_Gamma()
+   $CATEGORY$
+      hbnumpy
+   $SUBCATEGORY$
+      Random numbers
+   $ONELINER$
+      gamma random numbers
+   $SYNTAX$
+      nd_Gamma( <nShape> [, <nScale>=1] [, <xShape>] ) --> nValue | pND
+   $ARGUMENTS$
+      <nShape>, <nScale> distribution parameters k and theta
+      <xShape>           NIL - single number is returned, <nLen> or <aShape> - ND array
+   $RETURNS$
+      <nValue> | <pND>
+         random number(s), mean k * theta
+   $DESCRIPTION$
+      Gamma random numbers.
+   $EXAMPLES$
+      x := nd_Gamma( 2, 3, 100000 )
+      ? Abs( nd_Mean( x ) - 6 ) < 0.15   // --> .T.
+   $STATUS$
+      Ready
+   $COMPLIANCE$
+      Harbour extension, NumPy equivalent: numpy.random.gamma().
+   $PLATFORMS$
+      All
+   $FILES$
+      Library is hbnumpy.
+   $SEEALSO$
+      nd_Beta(), nd_ChiSquare()
+   $END$
+ */
+
+/* $DOC$
+   $NAME$
+      nd_Beta()
+   $CATEGORY$
+      hbnumpy
+   $SUBCATEGORY$
+      Random numbers
+   $ONELINER$
+      beta random numbers
+   $SYNTAX$
+      nd_Beta( <nA>, <nB> [, <xShape>] ) --> nValue | pND
+   $ARGUMENTS$
+      <nA>, <nB>     positive parameters
+      <xShape>       NIL - single number is returned, <nLen> or <aShape> - ND array
+   $RETURNS$
+      <nValue> | <pND>
+         random number(s) in (0, 1), mean a / (a + b)
+   $DESCRIPTION$
+      Beta random numbers.
+   $EXAMPLES$
+      x := nd_Beta( 2, 5, 1000 )
+      ? nd_Min( x ) > 0 .AND. nd_Max( x ) < 1   // --> .T.
+   $STATUS$
+      Ready
+   $COMPLIANCE$
+      Harbour extension, NumPy equivalent: numpy.random.beta().
+   $PLATFORMS$
+      All
+   $FILES$
+      Library is hbnumpy.
+   $SEEALSO$
+      nd_Gamma()
+   $END$
+ */
+
+/* $DOC$
+   $NAME$
+      nd_ChiSquare()
+   $CATEGORY$
+      hbnumpy
+   $SUBCATEGORY$
+      Random numbers
+   $ONELINER$
+      chi-square random numbers
+   $SYNTAX$
+      nd_ChiSquare( <nDF> [, <xShape>] ) --> nValue | pND
+   $ARGUMENTS$
+      <nDF>          degrees of freedom
+      <xShape>       NIL - single number is returned, <nLen> or <aShape> - ND array
+   $RETURNS$
+      <nValue> | <pND>
+         random number(s), mean <nDF>
+   $DESCRIPTION$
+      Chi-square random numbers.
+   $EXAMPLES$
+      x := nd_ChiSquare( 4, 100000 )
+      ? Abs( nd_Mean( x ) - 4 ) < 0.1   // --> .T.
+   $STATUS$
+      Ready
+   $COMPLIANCE$
+      Harbour extension, NumPy equivalent: numpy.random.chisquare().
+   $PLATFORMS$
+      All
+   $FILES$
+      Library is hbnumpy.
+   $SEEALSO$
+      nd_Gamma()
+   $END$
+ */
+
+/* $DOC$
+   $NAME$
+      nd_Poisson()
+   $CATEGORY$
+      hbnumpy
+   $SUBCATEGORY$
+      Random numbers
+   $ONELINER$
+      Poisson random counts
+   $SYNTAX$
+      nd_Poisson( <nLambda> [, <xShape>] ) --> nValue | pND
+   $ARGUMENTS$
+      <nLambda>      expected number of events
+      <xShape>       NIL - single number is returned, <nLen> or <aShape> - ND array
+   $RETURNS$
+      <nValue> | <pND>
+         non-negative integer(s)
+   $DESCRIPTION$
+      Poisson random counts.
+   $EXAMPLES$
+      x := nd_Poisson( 3, 100000 )
+      ? Abs( nd_Mean( x ) - 3 ) < 0.05   // --> .T.
+   $STATUS$
+      Ready
+   $COMPLIANCE$
+      Harbour extension, NumPy equivalent: numpy.random.poisson().
+   $PLATFORMS$
+      All
+   $FILES$
+      Library is hbnumpy.
+   $SEEALSO$
+      nd_Binomial(), nd_Exponential()
+   $END$
+ */
+
+/* $DOC$
+   $NAME$
+      nd_Binomial()
+   $CATEGORY$
+      hbnumpy
+   $SUBCATEGORY$
+      Random numbers
+   $ONELINER$
+      binomial random counts
+   $SYNTAX$
+      nd_Binomial( <nTrials>, <nProbability> [, <xShape>] ) --> nValue | pND
+   $ARGUMENTS$
+      <nTrials>      number of trials
+      <nProbability> success probability 0..1
+      <xShape>       NIL - single number is returned, <nLen> or <aShape> - ND array
+   $RETURNS$
+      <nValue> | <pND>
+         number(s) of successes
+   $DESCRIPTION$
+      Binomial random counts.
+   $EXAMPLES$
+      x := nd_Binomial( 10, 0.5, 1000 )
+      ? nd_Min( x ) >= 0 .AND. nd_Max( x ) <= 10   // --> .T.
+   $STATUS$
+      Ready
+   $COMPLIANCE$
+      Harbour extension, NumPy equivalent: numpy.random.binomial().
+   $PLATFORMS$
+      All
+   $FILES$
+      Library is hbnumpy.
+   $SEEALSO$
+      nd_Poisson()
+   $END$
+ */
+
+/* $DOC$
+   $NAME$
+      nd_Permutation()
+   $CATEGORY$
+      hbnumpy
+   $SUBCATEGORY$
+      Random numbers
+   $ONELINER$
+      random permutation
+   $SYNTAX$
+      nd_Permutation( <nCount>|<pND> ) --> pND
+   $ARGUMENTS$
+      <nCount>|<pND> number n (permutation of 1..n) or ND array (rows are shuffled)
+   $RETURNS$
+      <pND>          shuffled copy
+   $DESCRIPTION$
+      Random permutation.
+   $EXAMPLES$
+      ? nd_ToString( nd_Sort( nd_Permutation( 5 ) ) )   // --> [1, 2, 3, 4, 5]
+   $STATUS$
+      Ready
+   $COMPLIANCE$
+      Harbour extension, NumPy equivalent: numpy.random.permutation().
+   $PLATFORMS$
+      All
+   $FILES$
+      Library is hbnumpy.
+   $SEEALSO$
+      nd_Shuffle(), nd_Choice()
+   $END$
+ */
+
+/* $DOC$
+   $NAME$
+      nd_Shuffle()
+   $CATEGORY$
+      hbnumpy
+   $SUBCATEGORY$
+      Random numbers
+   $ONELINER$
+      shuffled copy of array
+   $SYNTAX$
+      nd_Shuffle( <pND> ) --> pND
+   $ARGUMENTS$
+      <pND>          ND array (pointer returned by nd_*() functions) or TNDArray object
+   $RETURNS$
+      <pND>          copy with rows in random order
+   $DESCRIPTION$
+      Same as nd_Permutation( <pND> ).
+   $EXAMPLES$
+      ? nd_ToString( nd_Sort( nd_Shuffle( nd_FromArray( { 5, 1, 5, 2 } ) ) ) )   // --> [1, 2, 5, 5]
+   $STATUS$
+      Ready
+   $COMPLIANCE$
+      Harbour extension, NumPy equivalent: numpy.random.shuffle().
+      NumPy shuffle() changes the array in place, nd_Shuffle() returns a copy.
+   $PLATFORMS$
+      All
+   $FILES$
+      Library is hbnumpy.
+   $SEEALSO$
+      nd_Permutation()
+   $END$
+ */
+
+/* $DOC$
+   $NAME$
+      nd_Choice()
+   $CATEGORY$
+      hbnumpy
+   $SUBCATEGORY$
+      Random numbers
+   $ONELINER$
+      random sample
+   $SYNTAX$
+      nd_Choice( <pND>|<nCount> [, <xShape>] [, <lReplace>=.T.] [, <pProbabilities>] ) --> nValue | pND
+   $ARGUMENTS$
+      <pND>|<nCount>   1D array of values, or number n (values 1..n)
+      <xShape>         NIL - single number is returned, <nLen> or <aShape> - ND array
+      <lReplace>       .F. - every value at most once
+      <pProbabilities> relative weights of values
+   $RETURNS$
+      <nValue> | <pND>
+         sampled value(s)
+   $DESCRIPTION$
+      Random sample.
+   $EXAMPLES$
+      ? nd_ToString( nd_Sort( nd_Choice( 5, 5, .F. ) ) )   // --> [1, 2, 3, 4, 5]
+      ? nd_ToString( nd_Unique( nd_Choice( nd_FromArray( { 10, 20 } ), 100, NIL, nd_FromArray( { 0, 1 } ) ) ) )   // --> [20]
+   $STATUS$
+      Ready
+   $COMPLIANCE$
+      Harbour extension, NumPy equivalent: numpy.random.choice().
+   $PLATFORMS$
+      All
+   $FILES$
+      Library is hbnumpy.
+   $SEEALSO$
+      nd_Permutation(), nd_RandInt()
+   $END$
+ */
