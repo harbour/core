@@ -260,12 +260,15 @@ void hb_compPrintCredits( HB_COMP_DECL )
 void hb_compPrintLogo( HB_COMP_DECL )
 {
    char * szVer = hb_verHarbour();
+   char * szBuildDate = hb_verBuildDate();
+   char szCopyright[ 80 ];
 
-   #define HB_VER_COMMIT_YEAR  "2025"
-   #define HB_VER_ORIGIN_URL   "https://harbour.github.io/"
-
+   /* hb_verBuildDate() starts with __DATE__ in the form "Mmm dd yyyy". */
+   hb_snprintf( szCopyright, sizeof( szCopyright ),
+                "\nCopyright (c) 1999-%.4s, https://harbour.github.io/\n",
+                szBuildDate + 7 );
    hb_compOutStd( HB_COMP_PARAM, szVer );
-   hb_compOutStd( HB_COMP_PARAM,
-      "\nCopyright (c) 1999-" HB_VER_COMMIT_YEAR ", " HB_VER_ORIGIN_URL "\n" );
+   hb_compOutStd( HB_COMP_PARAM, szCopyright );
+   hb_xfree( szBuildDate );
    hb_xfree( szVer );
 }

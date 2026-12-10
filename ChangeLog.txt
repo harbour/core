@@ -7,6 +7,10 @@
    Entries may not always be in chronological/commit order.
    See license at the end of file. */
 
+2026-12-10 08:14 UTC-0300 Itamar Lins (itamarlins/at/gmail.com)
+  * src/compiler/hbusage.c
+    ! derive the compiler copyright year from the build date
+
 2026-12-09 14:44 UTC+0100 Przemyslaw Czerpak (druzus/at/sen.waw.pl)
   * contrib/hbssl/bio.c
     ! fixed typo
