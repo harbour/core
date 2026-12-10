@@ -7,6 +7,21 @@
    Entries may not always be in chronological/commit order.
    See license at the end of file. */
 
+2026-12-03 21:00 UTC+0100 Srdjan Dragojlovic
+  * src/vm/thread.c
+    ! timed waits on platforms without pthread (Windows, OS/2, task
+      threads): hb_mutexLock( h, n ), hb_mutexSubscribe[Now]( h, n ) and
+      hb_threadMutexSyncWait() waited once and gave up when another thread
+      took the mutex / event first after the wake up, although the timeout
+      was not over; they wait again for the rest of the time now (the TODO
+      "use while loop") as the pthread code does
+    ! timeout in seconds of hb_threadWait(), hb_mutexLock(),
+      hb_mutexSubscribe() and hb_mutexSubscribeNow() was converted to
+      HB_ULONG milliseconds without a range check: a long one wrapped
+      around (a short or an infinite wait); it is limited below
+      HB_THREAD_INFINITE_WAIT now (new hb_threadTimeOutParam())
+    ! a positive timeout under 1 ms became 0 (no wait at all), now 1 ms
+
 2026-12-09 14:44 UTC+0100 Przemyslaw Czerpak (druzus/at/sen.waw.pl)
   * contrib/hbssl/bio.c
     ! fixed typo
