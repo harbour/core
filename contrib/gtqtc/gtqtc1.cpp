@@ -2674,21 +2674,32 @@ static HB_BOOL hb_gt_qtc_Info( PHB_GT pGT, int iType, PHB_GT_INFO pInfo )
          break;
 #endif
       case HB_GTI_DROPPEDTEXT:
-      {
+         if( pInfo->pNewVal )
+         {
+            if( HB_IS_LOGICAL( pInfo->pNewVal ) )
+            {
+               pQTC->fDrop = hb_itemGetL( pInfo->pNewVal );
+               if( pQTC->qWnd )
+                  pQTC->qWnd->qConsole->setAcceptDrops( pQTC->fDrop );
+            }
+         }
+         else
+         {
 #if QT_VERSION >= 0x050E00
-         QStringList qStrList = pQTC->dropText.split( QChar( 10 ), Qt::SkipEmptyParts );
+            QStringList qStrList = pQTC->dropText.split( QChar( 10 ), Qt::SkipEmptyParts );
 #else
-         QStringList qStrList = pQTC->dropText.split( QChar( 10 ) );
+            QStringList qStrList = pQTC->dropText.split( QChar( 10 ) );
 #endif
-         HB_SIZE nAt = 0;
+            HB_SIZE nAt = 0;
 
-         if( ! pInfo->pResult )
-            pInfo->pResult = hb_itemNew( NULL );
-         hb_arrayNew( pInfo->pResult, ( HB_SIZE ) qStrList.length() );
-         foreach( QString name, qStrList )
-            hb_arraySetC( pInfo->pResult, ++nAt, ( const char * ) name.toUtf8() );
+            if( ! pInfo->pResult )
+               pInfo->pResult = hb_itemNew( NULL );
+            hb_arrayNew( pInfo->pResult, ( HB_SIZE ) qStrList.length() );
+            foreach( QString name, qStrList )
+               hb_arraySetC( pInfo->pResult, ++nAt, ( const char * ) name.toUtf8() );
+         }
          break;
-      }
+
       default:
          return HB_GTSUPER_INFO( pGT, iType, pInfo );
    }
@@ -2882,7 +2893,7 @@ QTConsole::QTConsole( PHB_GTQTC pStructQTC, QWidget *parnt ) : QWidget( parnt )
    setFocusPolicy( Qt::StrongFocus );
    setMouseTracking( true );
 
-   setAcceptDrops( true );
+   setAcceptDrops( pQTC->fDrop );
 
    image = new QImage();
 
@@ -3919,9 +3930,15 @@ void QTConsole::dragEnterEvent( QDragEnterEvent * evt )
 
 void QTConsole::dropEvent( QDropEvent * evt )
 {
-   pQTC->dropText = evt->mimeData()->text();
-   hb_gt_qtc_addKeyToInputQueue( pQTC, HB_K_DROPPED );
-   evt->acceptProposedAction();
+   const QMimeData * mime = evt->mimeData();
+   if( mime && mime->hasText() )
+   {
+      pQTC->dropText = mime->text();
+      hb_gt_qtc_addKeyToInputQueue( pQTC, HB_K_DROPPED );
+      evt->acceptProposedAction();
+   }
+   else
+      evt->ignore();
 }
 
 /* --- */

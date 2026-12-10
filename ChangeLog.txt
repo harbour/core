@@ -7,6 +7,12 @@
    Entries may not always be in chronological/commit order.
    See license at the end of file. */
 
+2026-12-10 16:14 UTC+0100 Przemyslaw Czerpak (druzus/at/sen.waw.pl)
+  * contrib/gtqtc/gtqtc.h
+  * contrib/gtqtc/gtqtc1.cpp
+    * do not enable support for drop events by default. To enable it user
+      has to call hb_gtInfo( HB_GTI_DROPPEDTEXT, .t. )
+
 2026-12-09 14:44 UTC+0100 Przemyslaw Czerpak (druzus/at/sen.waw.pl)
   * contrib/hbssl/bio.c
     ! fixed typo

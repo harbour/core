@@ -357,6 +357,7 @@ typedef struct
    HB_BOOL     fMsgAlert;                    /* redirect Alert() calls to QMessageBox */
    HB_BOOL     fNoFrame;                     /* disable window title and frames */
    HB_BOOL     fRepaint;                     /* force internal image repainting */
+   HB_BOOL     fDrop;                        /* enable drop event support */
 
    int         iResizeMode;                  /* Sets the resizing mode either to FONT or ROWS */
    int         iCloseMode;                   /* ==0 accept ALT+F4 and/or [x] button as CTRL+BREAK, >=1 generate HB_K_CLOSE, ==2 disable [x] */
