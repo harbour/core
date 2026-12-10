@@ -1099,6 +1099,34 @@ PROCEDURE Main_MISC()
    HBTEST MLCToPos( , .T., ,  )                                                    IS  1
 
 #ifdef __HARBOUR__
+   /* hashes: deleting keeps positions and order (holes are packed) */
+   HBTEST THash( 1 )   IS "len 50 first k002 last k100"
+   HBTEST THash( 2 )   IS "pos k010 5 k011 0 val50 100"
+   HBTEST THash( 3 )   IS "added at 51 52 len 52"
+   HBTEST THash( 4 )   IS "delat first k004 len 51"
+   HBTEST THash( 5 )   IS "foreach k004,k006,k008,k010,k012,k014,k016,k018,k020,k022|k024,k026, .. 92,k094,k096,k098,k100,a|k001,"
+   HBTEST THash( 6 )   IS "foreach del 35 4,8,10,14,16,20,22,26,28,32,34,38,40,44,46,50,52,56,58,62,64,68,70,74,"
+   HBTEST THash( 7 )   IS 'keys {"k004", "k008", "k010", "k014", "k016", "k020", "k022", "k026"}'
+   HBTEST THash( 8 )   IS "values {4, 8, 10, 14, 16, 20, 22, 26}"
+   HBTEST THash( 9 )   IS "scan 16 0"
+   HBTEST THash( 10 )  IS "clone 34 k008 35"
+   HBTEST THash( 11 )  IS 'intersect {"k020"=>0, "k022"=>0, "k100"=>0}'
+   HBTEST THash( 12 )  IS "difference 33 zz"
+   HBTEST THash( 13 )  IS "remove 32"
+   HBTEST THash( 14 )  IS "union 36 zz"
+   HBTEST THash( 15 )  IS "haskey {.T., .F., .T.}"
+   HBTEST THash( 16 )  IS "getdef 7 20"
+   HBTEST THash( 17 )  IS "serial 35 k004 k001"
+   HBTEST THash( 18 )  IS "all deleted 0"
+   HBTEST THash( 19 )  IS 'after {"new"=>1}'
+   HBTEST THash( 20 )  IS "num 27 9947 pos40 26 {3, 5, 6, 8, 9, 11}"
+   HBTEST THash( 21 )  IS "nokeep 22 {2, 3, 4, 6, 7, 8} 5"
+   HBTEST THash( 22 )  IS 'keepoff {"B", "D", "F", "H", "J", "L", "N", "P", "R", "T"}'
+   HBTEST THash( 23 )  IS 'sort {"b"=>1, "c"=>3, "d"=>4}'
+   HBTEST THash( 24 )  IS "case {1, 3, 3}"
+#endif
+
+#ifdef __HARBOUR__
    Set( _SET_EOL, cEOL )
 #endif
 
@@ -1465,3 +1493,117 @@ STATIC PROCEDURE Test_Base64()
 
 /* Don't change the position of this #include. */
 #include "rt_init.ch"
+
+#ifdef __HARBOUR__
+
+#include "hbhash.ch"
+
+STATIC FUNCTION THash( n )
+   THREAD STATIC t_aRes
+   IF t_aRes == NIL
+      t_aRes := THashRun()
+   ENDIF
+   RETURN t_aRes[ n ]
+
+STATIC FUNCTION THashRun()
+   LOCAL r := {}, h, h2, i, x, k, v, n
+   h := { => }
+   FOR i := 1 TO 100
+      h[ "k" + StrZero( i, 3 ) ] := i
+   NEXT
+   FOR i := 1 TO 100 STEP 2
+      hb_HDel( h, "k" + StrZero( i, 3 ) )
+   NEXT
+   AAdd( r, "len " + hb_ntos( Len( h ) ) + " first " + hb_HKeyAt( h, 1 ) + " last " + hb_HKeyAt( h, Len( h ) ) )
+   AAdd( r, "pos k010 " + hb_ntos( hb_HPos( h, "k010" ) ) + " k011 " + hb_ntos( hb_HPos( h, "k011" ) ) + " val50 " + hb_ntos( hb_HValueAt( h, 50 ) ) )
+   h[ "a" ] := -1
+   h[ "k001" ] := -2
+   AAdd( r, "added at " + hb_ntos( hb_HPos( h, "a" ) ) + " " + hb_ntos( hb_HPos( h, "k001" ) ) + " len " + hb_ntos( Len( h ) ) )
+   hb_HDelAt( h, 1 )
+   AAdd( r, "delat first " + hb_HKeyAt( h, 1 ) + " len " + hb_ntos( Len( h ) ) )
+   x := ""
+   FOR EACH v IN h
+      x += v:__enumKey() + iif( v:__enumIndex() % 10 == 0, "|", "," )
+   NEXT
+   AAdd( r, "foreach " + Left( x, 60 ) + " .. " + Right( x, 30 ) )
+   x := ""
+   FOR EACH v IN h
+      IF v % 3 == 0
+         hb_HDel( h, v:__enumKey() )
+      ENDIF
+      x += hb_ntos( v ) + ","
+   NEXT
+   AAdd( r, "foreach del " + hb_ntos( Len( h ) ) + " " + Left( x, 70 ) )
+   AAdd( r, "keys " + hb_ValToExp( ASize( hb_HKeys( h ), 8 ) ) )
+   AAdd( r, "values " + hb_ValToExp( ASize( hb_HValues( h ), 8 ) ) )
+   AAdd( r, "scan " + hb_ntos( hb_HScan( h, 50 ) ) + " " + hb_ntos( hb_HScan( h, 51 ) ) )
+   h2 := hb_HClone( h )
+   hb_HDel( h2, "k004" )
+   AAdd( r, "clone " + hb_ntos( Len( h2 ) ) + " " + hb_HKeyAt( h2, 1 ) + " " + hb_ntos( Len( h ) ) )
+   h2 := { "k020" => 0, "k022" => 0, "zz" => 0, "k100" => 0 }
+   x := hb_HMerge( hb_HClone( h ), h2, HB_HMERGE_INTERSECT )
+   AAdd( r, "intersect " + hb_ValToExp( x ) )
+   x := hb_HMerge( hb_HClone( h ), h2, HB_HMERGE_DIFFERENCE )
+   AAdd( r, "difference " + hb_ntos( Len( x ) ) + " " + hb_HKeyAt( x, Len( x ) ) )
+   x := hb_HMerge( hb_HClone( h ), h2, HB_HMERGE_REMOVE )
+   AAdd( r, "remove " + hb_ntos( Len( x ) ) )
+   x := hb_HMerge( hb_HClone( h ), h2, HB_HMERGE_UNION )
+   AAdd( r, "union " + hb_ntos( Len( x ) ) + " " + hb_HKeyAt( x, Len( x ) ) )
+   AAdd( r, "haskey " + hb_ValToExp( { hb_HHasKey( h, "k020" ), hb_HHasKey( h, "k021" ), hb_HHasKey( h, "k001" ) } ) )
+   AAdd( r, "getdef " + hb_ntos( hb_HGetDef( h, "k999", 7 ) ) + " " + hb_ntos( hb_HGetDef( h, "k020", 7 ) ) )
+   x := hb_Deserialize( hb_Serialize( h ) )
+   AAdd( r, "serial " + hb_ntos( Len( x ) ) + " " + hb_HKeyAt( x, 1 ) + " " + hb_HKeyAt( x, Len( x ) ) )
+   k := hb_HKeys( h )
+   FOR EACH x IN k
+      hb_HDel( h, x )
+   NEXT
+   AAdd( r, "all deleted " + hb_ntos( Len( h ) ) )
+   h[ "new" ] := 1
+   AAdd( r, "after " + hb_ValToExp( h ) )
+   /* deleting in reverse, then the first, then re-adding */
+   h := { => }
+   FOR i := 1 TO 40
+      h[ i ] := i * i
+   NEXT
+   FOR i := 40 TO 1 STEP -3
+      hb_HDel( h, i )
+   NEXT
+   hb_HDel( h, 2 )
+   h[ 40 ] := 0
+   h[ 2 ] := 0
+   n := 0
+   FOR EACH v IN h
+      n += v:__enumIndex() * v:__enumKey()
+   NEXT
+   AAdd( r, "num " + hb_ntos( Len( h ) ) + " " + hb_ntos( n ) + " pos40 " + hb_ntos( hb_HPos( h, 40 ) ) + " " + hb_ValToExp( ASize( hb_HKeys( h ), 6 ) ) )
+   /* without keep order */
+   h := { => }
+   hb_HKeepOrder( h, .F. )
+   FOR i := 30 TO 1 STEP -1
+      h[ i ] := i
+   NEXT
+   FOR i := 1 TO 30 STEP 4
+      hb_HDel( h, i )
+   NEXT
+   AAdd( r, "nokeep " + hb_ntos( Len( h ) ) + " " + hb_ValToExp( ASize( hb_HKeys( h ), 6 ) ) + " " + hb_ntos( hb_HPos( h, 7 ) ) )
+   /* setting keep order on a hash with holes, sort */
+   h := { => }
+   FOR i := 1 TO 20
+      h[ Chr( 64 + 21 - i ) ] := i
+   NEXT
+   FOR i := 1 TO 20 STEP 2
+      hb_HDel( h, Chr( 64 + i ) )
+   NEXT
+   hb_HKeepOrder( h, .F. )
+   AAdd( r, "keepoff " + hb_ValToExp( hb_HKeys( h ) ) )
+   h := { "b" => 1, "a" => 2, "c" => 3, "d" => 4 }
+   hb_HDel( h, "a" )
+   hb_HSort( h )
+   AAdd( r, "sort " + hb_ValToExp( h ) )
+   h := { "b" => 1, "a" => 2, "c" => 3, "d" => 4 }
+   hb_HDel( h, "c" )
+   hb_HCaseMatch( h, .F. )
+   AAdd( r, "case " + hb_ValToExp( { h[ "B" ], hb_HPos( h, "D" ), Len( h ) } ) )
+   RETURN r
+
+#endif
