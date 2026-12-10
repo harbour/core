@@ -7,6 +7,36 @@
    Entries may not always be in chronological/commit order.
    See license at the end of file. */
 
+2026-12-01 21:58 UTC+0100 Srdjan Dragojlovic
+  * src/vm/macro.c
+    % macro cache is used also by hb_macroSetValue() (&cVar := xValue),
+      hb_macroPushReference() (@&cVar) and both branches of
+      hb_macroUseAliased() (&cAlias->cVar, cAlias->&cVar), through common
+      hb_macroCacheCompile() / hb_macroCacheRun(); hb_macroClear() accepts
+      a macro whose pcode was taken from the cache
+    * cache size 64 -> 256 entries, 2-way set associative table, the least
+      recently used not busy entry of a set is replaced
+    ! current codepage (hb_vmCDP()) added to the cache key
+  * utils/hbtest/rt_hvma.prg
+    + tests for the macro cache: memvar changed between evaluations,
+      &cVar :=, alias->&cField, codeblocks after eviction, recursion,
+      eviction while cached pcode is running, syntax error and Type()
+      not cached
+
+2026-11-30 08:40 UTC+0100 Srdjan Dragojlovic
+  * src/vm/macro.c
+    % added per thread cache of compiled macro expressions used by
+      hb_macroGetValue() (&cExpr). Repeated evaluation of the same macro
+      text no longer runs lexer, parser and pcode generator again.
+      Measured 4-6 times faster &cExpr evaluation in loops (mingw, x86).
+      The cache key is macro text after text substitution, compile flags
+      and supported flags (SET MACRO, CP, list/parenthesis context).
+      Type() (HB_MACRO_GEN_TYPE) is never cached because it checks symbol
+      existence at compile time. Failed compilations are not cached.
+      Direct mapped table with 64 slots, strings longer than 256 bytes
+      are not cached, busy entries (nested evaluation) are not replaced.
+      It can be disabled by building with -DHB_MACRO_NO_CACHE
+
 2026-12-09 14:44 UTC+0100 Przemyslaw Czerpak (druzus/at/sen.waw.pl)
   * contrib/hbssl/bio.c
     ! fixed typo
