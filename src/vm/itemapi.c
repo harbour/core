@@ -2235,6 +2235,39 @@ void hb_itemCloneTo( PHB_ITEM pDest, PHB_ITEM pSource )
 }
 
 
+/* two numeric items compared exactly (an integer with a double too, see
+ * hb_numCmpIntDbl()): -1, 0 or 1 as pItem1 is less than, equal to or greater
+ * than pItem2, 2 when one of them is NaN
+ */
+int hb_itemNumCmp( PHB_ITEM pItem1, PHB_ITEM pItem2 )
+{
+   if( HB_IS_NUMINT( pItem1 ) )
+   {
+      HB_MAXINT n1 = HB_ITEM_GET_NUMINTRAW( pItem1 );
+
+      if( HB_IS_NUMINT( pItem2 ) )
+      {
+         HB_MAXINT n2 = HB_ITEM_GET_NUMINTRAW( pItem2 );
+
+         return n1 < n2 ? -1 : ( n1 > n2 ? 1 : 0 );
+      }
+      return hb_numCmpIntDbl( n1, pItem2->item.asDouble.value );
+   }
+   else if( HB_IS_NUMINT( pItem2 ) )
+   {
+      int iCmp = hb_numCmpIntDbl( HB_ITEM_GET_NUMINTRAW( pItem2 ),
+                                  pItem1->item.asDouble.value );
+      return iCmp == 2 ? 2 : -iCmp;
+   }
+   else
+   {
+      double d1 = pItem1->item.asDouble.value,
+             d2 = pItem2->item.asDouble.value;
+
+      return d1 < d2 ? -1 : ( d1 > d2 ? 1 : ( d1 == d2 ? 0 : 2 ) );
+   }
+}
+
 /* Check whether two items are exactly equal */
 HB_BOOL hb_itemEqual( PHB_ITEM pItem1, PHB_ITEM pItem2 )
 {
@@ -2246,7 +2279,7 @@ HB_BOOL hb_itemEqual( PHB_ITEM pItem1, PHB_ITEM pItem2 )
          fResult = HB_ITEM_GET_NUMINTRAW( pItem1 ) == HB_ITEM_GET_NUMINTRAW( pItem2 );
       else
          fResult = HB_IS_NUMERIC( pItem2 ) &&
-                   hb_itemGetND( pItem1 ) == hb_itemGetND( pItem2 );
+                   hb_itemNumCmp( pItem1, pItem2 ) == 0;
    }
    else if( HB_IS_STRING( pItem1 ) )
       fResult = HB_IS_STRING( pItem2 ) &&
@@ -2312,9 +2345,8 @@ HB_BOOL hb_itemCompare( PHB_ITEM pItem1, PHB_ITEM pItem2, HB_BOOL bForceExact, i
       }
       else if( HB_IS_NUMERIC( pItem2 ) )
       {
-         double d1 = hb_itemGetND( pItem1 ),
-                d2 = hb_itemGetND( pItem2 );
-         *piResult = d1 < d2 ? -1 : ( d1 > d2 ? 1 : 0 );
+         int iCmp = hb_itemNumCmp( pItem1, pItem2 );
+         *piResult = iCmp == 2 ? 0 : iCmp;
          fResult = HB_TRUE;
       }
    }
