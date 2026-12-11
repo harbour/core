@@ -345,7 +345,7 @@ typedef struct
    QIcon *     qIcon;                        /* application icon */
    QString *   wndTitle;                     /* window title */
 
-   QString     dropText;                     /* drag & drop mime text */
+   QString *   dropText;                     /* drag & drop mime text */
 
    HB_BOOL     fAltEnter;                    /* ALT+ENTER switch between fullscreen mode */
    HB_BOOL     fResizable;                   /* enable/disable window resizing */

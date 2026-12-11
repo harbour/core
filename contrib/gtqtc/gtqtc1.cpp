@@ -1373,6 +1373,9 @@ static void hb_gt_qtc_free( PHB_GTQTC pQTC )
    if( pQTC->wndTitle )
       delete pQTC->wndTitle;
 
+   if( pQTC->dropText )
+      delete pQTC->dropText;
+
    if( pQTC->qIcon )
       delete pQTC->qIcon;
 
@@ -2685,13 +2688,17 @@ static HB_BOOL hb_gt_qtc_Info( PHB_GT pGT, int iType, PHB_GT_INFO pInfo )
          }
          else
          {
-#if QT_VERSION >= 0x050E00
-            QStringList qStrList = pQTC->dropText.split( QChar( 10 ), Qt::SkipEmptyParts );
-#else
-            QStringList qStrList = pQTC->dropText.split( QChar( 10 ) );
-#endif
             HB_SIZE nAt = 0;
+            QStringList qStrList;
 
+            if( pQTC->dropText )
+            {
+#if QT_VERSION >= 0x050E00
+               qStrList = pQTC->dropText->split( QChar( 10 ), Qt::SkipEmptyParts );
+#else
+               qStrList = pQTC->dropText->split( QChar( 10 ) );
+#endif
+            }
             if( ! pInfo->pResult )
                pInfo->pResult = hb_itemNew( NULL );
             hb_arrayNew( pInfo->pResult, ( HB_SIZE ) qStrList.length() );
@@ -3933,7 +3940,9 @@ void QTConsole::dropEvent( QDropEvent * evt )
    const QMimeData * mime = evt->mimeData();
    if( mime && mime->hasText() )
    {
-      pQTC->dropText = mime->text();
+      if( ! pQTC->dropText )
+         pQTC->dropText = new QString();
+      *pQTC->dropText = mime->text();
       hb_gt_qtc_addKeyToInputQueue( pQTC, HB_K_DROPPED );
       evt->acceptProposedAction();
    }
