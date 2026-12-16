@@ -7,6 +7,22 @@
    Entries may not always be in chronological/commit order.
    See license at the end of file. */
 
+2026-12-16 06:30 UTC-0500 Gerald Drouillard (prgwiz users.noreply.github.com)
+  * src/rtl/hbproces.c
+    % Linux: close the handles inherited by the child process with
+      a single close_range() system call (kernel >= 5.9) instead of
+      calling close() for every possible handle up to the open files
+      limit (sysconf( _SC_OPEN_MAX )). With the limit set to 524288
+      the time of starting a process with hb_processRun() /
+      hb_processOpen() drops from ~175 ms to ~0.6 ms and with 65536
+      from ~23 ms to ~0.6 ms.
+      When close_range() is not available or fails the previous loop
+      is used. It can be disabled at build time with HB_NO_CLOSE_RANGE
+      macro. It is not used in Android (bionic) and OpenWatcom builds.
+    * moved the code closing non std* handles from hb_fsProcessOpen()
+      and hb_fsProcessExec() to a new static function
+      hb_fsCloseNonStdHandles()
+
 2026-12-14 16:43 UTC+0100 Przemyslaw Czerpak (druzus/at/sen.waw.pl)
   * package/harbour.spec
     * respect HB_WITH_OPENSSL envvar in RPM build process

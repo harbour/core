@@ -68,6 +68,13 @@
 #  if defined( HB_HAS_POLL )
 #     include <poll.h>
 #  endif
+#  if defined( HB_OS_LINUX ) && ! defined( HB_NO_CLOSE_RANGE ) && \
+      ! defined( __WATCOMC__ ) && ! defined( __BIONIC__ )
+#     include <sys/syscall.h>
+#     if defined( SYS_close_range )
+#        define HB_HAS_CLOSE_RANGE
+#     endif
+#  endif
 #elif defined( HB_OS_OS2 )
 #  define INCL_DOSERRORS
 #  define INCL_DOSPROCESS
@@ -341,6 +348,29 @@ static void hb_freeArgs( char ** argv )
 
 #endif
 
+#if defined( HB_OS_UNIX ) && ! defined( HB_OS_VXWORKS ) && ! defined( HB_OS_SYMBIAN )
+/* close all non std* handles in child process before exec*() */
+static void hb_fsCloseNonStdHandles( void )
+{
+   int iMaxFD, i;
+
+#  if defined( HB_HAS_CLOSE_RANGE )
+   /* Linux >= 5.9: single system call instead of close() for each
+    * possible handle. When it fails, i.e. with ENOSYS in older kernels,
+    * the loop below is used.
+    */
+   if( syscall( SYS_close_range, 3U, ~0U, 0U ) == 0 )
+      return;
+#  endif
+
+   iMaxFD = sysconf( _SC_OPEN_MAX );
+   if( iMaxFD < 3 )
+      iMaxFD = 1024;
+   for( i = 3; i < iMaxFD; ++i )
+      hb_fsClose( i );
+}
+#endif
+
 #if defined( HB_PROCESS_USEFILES )
 static int hb_fsProcessExec( const char * pszFileName,
                              HB_FHANDLE hStdin, HB_FHANDLE hStdout,
@@ -415,14 +445,7 @@ static int hb_fsProcessExec( const char * pszFileName,
       if( pid == 0 )
       {
          /* close all non std* handles */
-         {
-            int iMaxFD, i;
-            iMaxFD = sysconf( _SC_OPEN_MAX );
-            if( iMaxFD < 3 )
-               iMaxFD = 1024;
-            for( i = 3; i < iMaxFD; ++i )
-               hb_fsClose( i );
-         }
+         hb_fsCloseNonStdHandles();
 
 #if ! defined( __BIONIC__ )
          /* reset extended process attributes
@@ -843,14 +866,7 @@ HB_FHANDLE hb_fsProcessOpen( const char * pszFileName,
          }
 
          /* close all non std* handles */
-         {
-            int iMaxFD, i;
-            iMaxFD = sysconf( _SC_OPEN_MAX );
-            if( iMaxFD < 3 )
-               iMaxFD = 1024;
-            for( i = 3; i < iMaxFD; ++i )
-               hb_fsClose( i );
-         }
+         hb_fsCloseNonStdHandles();
 
 #  if ! defined( __BIONIC__ )
          /* reset extended process attributes
