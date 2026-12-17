@@ -71,6 +71,11 @@ HB_SIZE hb_strAt( const char * szSub, HB_SIZE nSubLen, const char * szText, HB_S
 {
    HB_TRACE( HB_TR_DEBUG, ( "hb_strAt(%s, %" HB_PFS "u, %s, %" HB_PFS "u)", szSub, nSubLen, szText, nLen ) );
 
+   /* Turbo Boyer-Moore activation tresholds - see hbstrbm.c */
+   if( ( ( nSubLen >= 32 && nLen >= 1024 ) || ( nSubLen >= 16 && nLen >= 4096 ) ) &&
+       nLen <= ( HB_SIZE ) ( HB_SIZE_MAX >> 1 ) )   /* HB_ISIZ not-fitting is very unlikely, anyway */
+      return ( HB_SIZE ) hb_strAtTBM( szSub, ( HB_ISIZ ) nSubLen, szText, ( HB_ISIZ ) nLen );
+
    if( nSubLen > 0 && nLen >= nSubLen )
    {
       HB_SIZE nPos = 0;

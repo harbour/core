@@ -50,7 +50,15 @@
 
 #include "hbapi.h"
 
-#define ASIZE  UCHAR_MAX
+#define ASIZE  ( UCHAR_MAX + 1 )  /* one entry per byte value 0..UCHAR_MAX */
+
+/*
+ * hb_strAtTBM() rough comparison -- hb_strAt() time divided by fixed TBM time:
+ * needle   256 B   1 KB   4 KB   16 KB   64 KB   1 MB
+ *     16    0.68   0.90   1.14    1.23    1.73   1.65
+ *     32    0.58   1.19   1.45    1.82    2.62   3.02
+ *     64    0.76   2.10   3.09    3.09    3.76   ----
+ */
 
 static void preBmBc( const char * needle, HB_ISIZ m, HB_ISIZ bmBc[] )
 {
@@ -116,6 +124,10 @@ HB_ISIZ hb_strAtTBM( const char * needle, HB_ISIZ m, const char * haystack, HB_I
    HB_ISIZ bmBc[ ASIZE ];
    HB_ISIZ * bmGs;
 
+   /* empty needle would make suffixes() write suff[ -1 ] */
+   if( m <= 0 || n < m )
+      return 0;
+
    bmGs = ( HB_ISIZ * ) hb_xgrab( m * sizeof( HB_ISIZ ) );
 
    /* Preprocessing */
@@ -155,8 +167,14 @@ HB_ISIZ hb_strAtTBM( const char * needle, HB_ISIZ m, const char * haystack, HB_I
             u = HB_MIN( m - shift, v );
          else
          {
-            if( turboShift < bcShift )
-               shift = HB_MAX( shift, u + 1 );
+            /* NOTE: The original code also applied
+                        if( turboShift < bcShift )
+                           shift = HB_MAX( shift, u + 1 );
+                     here. That floor is unsound: it can skip a real
+                     occurrence when the remembered factor u is a prefix
+                     of the needle, e.g.
+                        hb_strAtTBM( "dccacdcc", 8, "abcbadccdccacdcc", 16 )
+                     returned 0 instead of 9. See MDEV-42279. */
             u = 0;
          }
       }

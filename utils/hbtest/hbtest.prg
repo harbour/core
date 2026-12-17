@@ -355,7 +355,7 @@ STATIC PROCEDURE TEST_BEGIN( cParam )
          OutMsg( s_nFhnd, "         Runtime HB_MAXINT is " + ;
                           hb_ntos( hb_Version( HB_VERSION_INTWIDTH ) ) + ;
                           "-bit, compiler emits 32-bit integers" + hb_eol() + ;
-                          "         or is older than the source tree." )
+                          "         or is older than the source tree." + hb_eol() )
       ENDIF
    #endif
 #endif

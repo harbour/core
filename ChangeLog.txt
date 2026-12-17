@@ -7,6 +7,27 @@
    Entries may not always be in chronological/commit order.
    See license at the end of file. */
 
+2026-12-17 22:08 UTC+0100 Aleksander Czajczynski (hb fki.pl)
+  * src/common/hbstrbm.c
+    ! hb_strAtTBM() fixes based on #422 issue report by Alex Groce @agroce
+      - many thanks.
+      This function was not enabled earlier for any .prg function, so the
+      programs built with Harbour were not affected. Bug striked on patterns
+      hb_strAtTBM( "dccacdcc", 8, "abcbadccdccacdcc", 16 ) would return 0,
+      other mismatches against hb_strAt() were possible in "random" tests.
+    ! redefined ASIZE to ( UCHAR_MAX + 1 ) - fixes stack overflow on
+      0xFF char.
+    ! added guard against empty needle (not reported in the issue)
+
+  * src/common/hbstr.c
+    * hb_strAt() now redirects to hb_strAtTBM() on needle/haystack sizes
+      where it's worth. It affects functions like At(), hb_At(), hb_UAt(),
+      hb_BAt() and operator usage "cNeedle $ cMemo" for needle/haystack
+      exceeding 32/1024, 16/4096 lengths and should give a 1.2-3x speedup.
+
+  * utils/hbtest/hbtest.prg
+    ! missing hb_eol() in recently added diag message
+
 2026-12-16 06:30 UTC-0500 Gerald Drouillard (prgwiz users.noreply.github.com)
   * src/rtl/hbproces.c
     % Linux: close the handles inherited by the child process with
