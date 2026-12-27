@@ -15,7 +15,7 @@ Release notes:
 -----------------------------------------------------------------------
 Harbour 3.2.0 is the first stable release since 3.0.0 (2011).
 
-This release includes Unicode support, FOR EACH, modern SSL/TLS and
+This release includes Unicode support, modern SSL/TLS and
 networking contribs, Qt5/Qt6 GTQTC updates, and GitHub Actions CI
 across Linux, Windows and macOS.
 

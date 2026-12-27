@@ -3,11 +3,15 @@ Harbour 3.2.0
 
 Release date: 2026-07-07
 
-Harbour 3.2.0 is the first official stable release since 3.0.0 (2011).
-This release captures fifteen years of development on the master branch,
-including Unicode support, the FOR EACH construct, modern TLS/SSL and
-networking libraries, Qt5/Qt6 GTQTC updates, and continuous integration
-on Linux, Windows and macOS.
+Harbour 3.2.0 is the first official stable release since 3.0.0 (2011-07-17).
+It collects fifteen years of development on the master branch. The central
+theme of this release is Unicode: the virtual machine, runtime library,
+screen (GT) layer, keyboard handling, RDDs and build tools now work with
+UTF-8 and other multibyte encodings. Multi-threading, introduced in 3.0.0,
+has been extensively cleaned up and hardened. Other major additions are a
+virtual file I/O layer with pluggable redirectors, TLS-capable sockets,
+a new Qt-based GT driver (GTQTC), a much improved integrated debugger and
+support for many new platforms and compilers.
 
 Downloads
 ---------
@@ -18,18 +22,336 @@ Downloads
 Highlights since 3.0.0
 ----------------------
 
-* Unicode and wide-character support throughout the RTL
-* FOR EACH iteration over arrays, strings and objects
-* hbssl, hbcurl, hbzebra and many contrib library updates
-* GitHub Actions CI across multiple compilers and platforms
-* Numerous RDD, GT and cross-platform fixes
+* Unicode and UTF-8 support throughout the HVM, RTL, GT and RDD layers
+* Thread safety fixes across the VM, GC, RTL, GT drivers and RDDs
+* Virtual file I/O API (hb_vf*()) with tcp:, COM:, PIPE:, gz:, bz: and
+  NETIO redirectors usable by RDDs and stream functions
+* SSL/TLS for hb_inet*() and hb_socket*() connections, socket filters for
+  compression and encryption
+* GTQTC: new portable Qt5/Qt6 GT driver, also for Android and iOS
+* Integrated debugger updated to be closer to the Clipper debugger
+* DBF/CDX: large index files (> 4 GB), long keys, field flags (Unicode,
+  binary, nullable, autoincrement), hyper-locking improvements
+* New platforms: Windows on ARM (32/64-bit), WebAssembly, IBM AIX;
+  new compilers: Clang (incl. llvm-mingw cross builds), Zig, BCC 6.5
 
 Upgrade notes
 -------------
 
-Users migrating from Harbour 3.0.0 should review ChangeLog.txt for
-compatibility notes, especially around Unicode string handling and
-legacy C type removals.
+Please review these points when moving an application from 3.0.0.
+
+Unicode related:
+
+* The internal screen buffer stores Unicode character values. Strings
+  returned by SaveScreen() no longer have a VGA-like "char + attribute"
+  byte layout. Code depending on that layout can request it with
+  hb_gtInfo( HB_GTI_COMPATBUFFER, .T. ), which limits output to a single
+  codepage.
+* GT drivers work with extended key codes internally (Unicode characters,
+  mouse events and key modifiers). Inkey() returns Clipper compatible codes
+  unless the HB_INKEY_EXT flag is passed in the event mask; see also
+  hb_keyStd(), hb_keyChar(), hb_keyMod(), hb_keyVal().
+* hbrun and hbmk2 scripts now run with the UTF8EX codepage by default.
+  Save .hb scripts in UTF-8. .hbm/.hbp/.hbc files are read as UTF-8
+  (a BOM is accepted and stripped).
+* Language modules are now UTF-8 based. Legacy module IDs (e.g. "HUWIN")
+  keep working through a compatibility layer in hb_LangSelect(), which
+  also accepts standard language codes and a target codepage.
+  Removed: KO (CP949, unsupported CP), HUCWI. Chinese Traditional now
+  uses BIG5.
+* Some collations were corrected (Serbian SRWIN, Ukrainian, Swedish).
+  "FR850" was renamed to "FR850C" (Clipper ntxfre.obj compatible) and a
+  new "FR850" with full French rules was added. Rebuild indexes created
+  with these codepages.
+* FOR EACH over a string still iterates bytes, not characters, also with
+  UTF-8 codepages. For multibyte text use a FOR ... NEXT loop with
+  hb_ULen()/hb_USubStr() (or hb_UPeek()) instead or Len()/SubStr() under
+  hb_cdpSelect("UTF8EX").
+
+Removed, renamed or deprecated:
+
+* The SUPER(): translations were removed from hbclass.ch and :SUPER is now
+  a non virtual message, returning the 1st parent of the class in which
+  the executing method was defined. SUPER is no longer a reserved word.
+  Change any occurence of SUPER:Msg or SUPER():Msg() to ::SUPER:Msg()
+  and SUPER( Parent ):Msg() to ::Parent:Msg().
+* hbtip HB_BASE64() was removed, use hb_Base64Encode().
+* Deprecated, scheduled for removal after this release (HB_LEGACY_LEVEL4):
+  hb_OEMToANSI()/hb_ANSIToOEM() (use hbwin, hbxpp or xhb equivalents),
+  hb_BuildDate() and hb_PCodeVer() (use hb_Version()),
+  HB_OSNEWLINE() and HB_OSPATHSEPARATOR() (use hb_eol(), hb_ps();
+  they stay available in xhb).
+* hb_SetLastKey() was renamed to hb_keySetLast(); the old name is
+  deprecated.
+* HB_LIBPOSTFIX() was renamed to HB_LIBSUFFIX(); the old name still works.
+
+Changed behaviour:
+
+* The CDX index signature byte order was corrected. Existing indexes are
+  still accepted.
+* The default pseudo-random generator was replaced and is seeded per
+  thread, so hb_Random() sequences differ from 3.0.0.
+* hb_HKeepOrder( h, .F. ) now drops the insertion order index.
+* hbct FileDelete() follows CT3: it never removes directories and clears
+  the READONLY attribute only when requested in the 2nd parameter.
+* hbnetio: the connection timeout is now also used for message
+  processing (was unlimited). Set it with netio_TimeOut() for slow
+  connections or long running RPC calls.
+* SORT TO and __dbArrange() no longer copy the DELETED flag.
+* hbwin win_osNetRegOk() no longer forces SMB1 and disables oplocks via
+  DisableLeasing on Windows 7 and newer.
+* hb_DirBuild() correctly handles UNC paths on Windows. Malformed
+  "\\local\path" arguments may behave differently.
+* hbmk2 warns about legacy -mwindows/-mconsole options and non-portable
+  library specifications. Plugins no longer share hbmk[ "vars" ].
+
+For individual developers it's recommended to look for the words
+"incompatible" / "incompatibility" in ChangeLog.txt to find other
+spots which may imply changes.
+
+Language and compiler
+---------------------
+
+* -ku switch: strings use a custom (e.g. UTF-8) encoding, byte oriented
+  optimizations are disabled.
+* -kd switch: declared symbols (LOCAL, STATIC, FIELD) accepted in macros.
+* New diagnostics: unused STATIC function warning (-w2), "Duplicate case
+  value" error. -ql hides line numbers during compilation, -gc? can be
+  set by #pragma.
+* FOR EACH enumerators: new :__enumIsLast() method.
+* AS HASH, POINTER, SYMBOL, TIMESTAMP, DATETIME and BLOCK declarations.
+* Symbol items can be compared with == and passed to __mv*() functions,
+  hb_IsFunction(), Select() and dbSelectArea().
+* The dynamic symbol table is no longer limited to 65535 symbols.
+
+Unicode and codepages
+---------------------
+
+* New UTF8EX codepage with character indexing, Unicode case and character
+  class tables. Since 2025 UTF-8 decoding covers the full UCS range
+  (beyond the BMP) and rejects invalid sequences.
+* Character/byte function pairs work independently of the HVM codepage:
+  hb_UChar()/hb_BChar(), hb_UCode()/hb_BCode(), hb_ULen()/hb_BLen(),
+  hb_UPeek()/hb_BPeek(), hb_UPoke()/hb_BPoke(), hb_USubStr()/hb_BSubStr(),
+  hb_ULeft()/hb_BLeft(), hb_URight()/hb_BRight(), hb_UAt()/hb_BAt(),
+  hb_BRAt(), hb_UStuff()/hb_BStuff(), hb_UPad[LRC]()/hb_BPad[LRC]().
+* Codepage tools: hb_cdpOS(), hb_cdpTerm() (OS and terminal CP
+  detection), hb_cdpExists(), hb_cdpIsUTF8(), hb_cdpIsCharIdx(),
+  hb_cdpCharMax(), hb_StrIsUTF8(), hb_UTF8ToStrBox().
+* Unicode file names on Windows, including hb_gzOpen(). PCRE switches to
+  UTF-8 mode when the HVM codepage is UTF-8.
+* Codepage param for hb_jsonEncode(,,<cDestCp>)/hb_jsonDecode(,,<cSrcCp)>;
+  dbInfo( DBI_CODEPAGE ); VIA and CODEPAGE clauses for SORT TO, TOTAL TO
+  and JOIN.
+* Unicode character fields ("C:U") in DBF* RDD-s (2-byte, UCS-2 like in ADS)
+* HB_GTI_UNITRANS translation table for fonts with limited Unicode
+  coverage. GTWVG is now Unicode only.
+* Fallback translation of Latin letter variants missing in the target CP.
+* New codepages and language modules: CP950, GBK, FR850, DE858, DE_AT,
+  Estonian, Latvian, Hebrew (HE862, HEWIN). After a refactoring of the
+  codepage sources, all 8-bit codepages can convert to and from UTF-8.
+
+Multi-threading
+---------------
+
+* Fixed GC races: a thread could unlock its HVM stack while another thread
+  ran a GC mark pass, causing memory corruption; mutex, thread and GT
+  items are now marked correctly.
+* Fixed deadlocks in hb_gcAll( .T. ) and in hb_processRun() on POSIX, and
+  races in POSIX file open/close and in DOS/Windows-style lock emulation.
+* Fixed thread specific data and THREAD STATIC cleanup on thread exit,
+  per-thread RDD data initialization and CLEAR MEMORY (__mvClear())
+  removing GetList in MT programs.
+* GT drivers are safer for multiple threads: SetMode() race, X11 locking
+  in GTXWC, Tone() no longer blocks a shared GT. GTNUL can be used as a
+  per-thread GT.
+* New: hb_threadIsMain(), hb_mutexExists(), parameters for hb_mutexEval().
+
+Runtime library
+---------------
+
+* Virtual file I/O for .prg code: hb_vfOpen(), hb_vfRead(), hb_vfWrite(),
+  hb_vfExists(), hb_vfErase(), hb_vfRename(), hb_vfMoveFile(),
+  hb_vfCopyFileEx(), hb_vfLoad(), hb_vfSave(), hb_vfDirBuild(),
+  hb_vfNameExists(), hb_vfIsLocal() and more. Redirectors are provided
+  by hbtcpio (tcp:), hbcomio (COM<n>:), hbpipeio (PIPE: or |), hbgzio
+  (gz:), hbbz2io (bz:) and hbnetio.
+* Files and directories: hb_FileDelete(), hb_DirRemoveAll() (use with
+  care), hb_cwd(), hb_DirSepToOS(), hb_FReadLen(), hb_PWrite(); FError()
+  is set by more file functions.
+* Strings and values: hb_StrReplace(), hb_Default(), hb_Val(), hb_ntoc(),
+  hb_LeftEqI(), hb_MLEval(), hb_IsEvalItem(), hb_IsHashKey(),
+  hb_IsFunction(), hb_ValToExp() raw mode, paramater-less hb_jsonDecode()
+  call is now returning the decoded value.
+* Hashes: hb_HGetRef(), hb_HSetDef(), default value in hb_HAutoAdd().
+* Date and time: hb_TSToUTC(), hb_UTCToTS(), hb_UTCOffset( <tLocal> ),
+  hb_SecToT(), hb_MSecToT(), hb_TToHour()/Min()/Sec()/MSec(),
+  hb_NToHour()/Min()/Sec()/MSec(), hb_Week() (ISO 8601), hb_CDay().
+* Security: hb_randStr(), hb_randNum(), hb_randInt() (arc4 based),
+  hb_MD5Encrypt()/hb_MD5Decrypt(), hb_blowfishEncrypt_CFB(),
+  HB_HMAC_MD5().
+* Sockets: ZSOCK (zlib/gzip) and BFSOCK (Blowfish) socket filters,
+  hb_socketAutoShutdown(), hb_socketGetFD(), hb_socketSetNoSigPipe(),
+  MAC addresses from hb_socketGetIFaces() on Windows.
+* Error handling and introspection: __BreakBlock(),
+  __RecoverErrorBlock(), __mvGetDef(), __vmItemRefs(),
+  __clsGetAncestors(), hb_ACmdLine(), hb_TraceMode().
+* UI: hb_Alert() options in a hash, codeblocks for AChoice() <xSelect>.
+* OS detection: hb_osIsWin7(), hb_osIsWin8(), hb_osIsWin81(),
+  hb_osIsWin10(), hb_osIsWin11(), hb_osIsWine(); hb_comFindPort().
+* Memory: __fm_allocLimit() and HB_MEM_STATISTICS / HB_MEM_CANLIMIT
+  actions of Memory().
+
+GT (screen and keyboard)
+------------------------
+
+* New GTQTC driver (Qt5/Qt6): full screen mode and Alt+Enter switching,
+  maximized and resizable windows (rows/columns or font size), clipboard
+  selection with Shift+mouse, closable window control, cursor shapes and
+  blink rate, window positioning, font attributes and virtual keyboard
+  on Android, iOS. Runs on Windows, Linux, macOS and mobile.
+* New font attributes: HB_GTI_FONTATTRIBUTE with FIXMETRIC, CLRBKG,
+  DRAWBOX, CTRLCHARS and NOSTRETCH.
+* GTTRM //GTTRM:NOPOS for terminals without cursor position query.
+* hb_gtExists(), hb_gtList(), __vmKeyPool() for mixing GT and GUI
+  event loops.
+
+RDD
+---
+
+* DBFCDX: COMIX-like hyper-locking with delayed (flush) write locks,
+  index files above 4 GB and keys up to 4082 bytes with 8 KB pages.
+* Field flags in dbCreate()/dbStruct(): "N" nullable, "B" binary,
+  "+" autoincrement (now for N, F, I and B fields), "Z" compressed,
+  "E" encrypted, "U" Unicode.
+* Record transfer updates autoincrement counters; records can be moved
+  between areas with a different field order.
+* RDDI_SETHEADER / DBI_SETHEADER control DBF header updates,
+  RDDI_DECIMALS default decimals.
+* DELIM RDD: optional header row with field names, custom default
+  extension (e.g. .csv), APPEND FROM ... RECORD clause.
+* hb_dbGetFilter(), hb_FieldGet()/hb_FieldPut() by name or position,
+  timeout parameter for hb_dbRequest().
+
+Debugger
+--------
+
+The integrated debugger was largely reworked and now follows the Clipper
+debugger more closely: window layout and navigation, command window with
+history and most menu commands (BP, DELETE, LIST, LOCATE FIND/GOTOLINE,
+VIEW, FILE OPEN, RUN SPEED, NUM, CALLSTACK), saving and restoring options
+and watch points, reliable watch and trace point evaluation, object,
+hash, array and work area inspectors without the 512 work area limit,
+Unicode safe display, and help moved to an external translatable text
+file. Many debugger UI crash fixes are included.
+
+hbmk2
+-----
+
+hbmk2 received several hundred changes, most of them in 2012-2013. It
+became the single tool for building Harbour projects and running Harbour
+scripts and the interactive shell (hbrun mode) and serves very well.
+main areas of work were:
+
+* Project handling: more .hbc directives (env=, dflags=, informational
+  keywords), #require directives pulling in the matching .hbc packages,
+  nested project information (--hbinfo), more filters and macros
+  (${hb_ver}, ${hb_verstr}, {hb30}), .hbx generation control.
+* Compilers and platforms: improved autodetection and cross-compilation
+  setups for the toolchains added in this release, parallel compilation
+  (-jobs=) fixes, dynamic library targets, code signing (-sign=) on
+  Windows and macOS.
+* {emcc} {wasm} {arm64} {msvcarm64} {aix} {abstr} appeared as filtering
+  tags for use in .hbp, .hbc - see also Platform and Compilers section
+* Scripts and shell: UTF-8 by default, full screen and interactive
+  functions, plugin API extensions with plugins kept isolated from each
+  other.
+* Unicode: UTF-8 project files, OS and terminal codepage detection,
+  -winuni mode that also defines _UNICODE.
+* Diagnostics and documentation: warnings for legacy, misspelled or
+  non-portable options with suggested replacements, a much extended
+  -help/-longhelp (also as Markdown, -viewhelp to open it in a text
+  viewer), and help text translations maintained via Transifex.
+
+Existing 3.0.0 project definitions should build unchanged (source code
+may need reviewing). Projects that #include a contrib header now have to
+use the contrib's .hbc, or #require it. Read the new warnings, since some
+legacy options will be rejected in a future release.
+
+Contrib libraries
+-----------------
+
+* hbssl: TLS for hb_inet*() sockets, hb_SSL_new()/hb_SSL_connect_*()
+  helpers, SNI (SSL_set_tlsext_host_name()), certificate verification,
+  RSA and EVP_PKEY encryption, signing and key functions; OpenSSL 3.x and
+  LibreSSL builds.
+* hbcurl: multi interface, WebSocket (curl_ws_send()/curl_ws_recv()),
+  debug callback, error buffer and many new options and info constants.
+* hbnetio: netio_TimeOut(), netio_ServerTimeout(), netio_SetPath(),
+  netio_ServedConnection(), hb_vfConfig() redirection.
+* hbbmp: new dependency-free library to create and modify BMP images.
+* hbzebra: hb_zebra_getsize(), hb_zebra_getbitmap(); examples for BMP
+  output and direct PCL5 printing of QR codes.
+* hbwin: Windows service control (win_ServiceControl(), user/password for
+  win_ServiceInstall(), forced win_ServiceDelete()), win_PrintDataRaw(),
+  font enumeration and loading, win_oleClassExists(),
+  __oleVariantNullDate(), wapi_MessageBoxTimeout(),
+  wapi_QueryDosDevice().
+* SQL: rddsql ZAP and timestamp fields; sddsqlt3 optional ISO 8601 dates;
+  sddodbc binary, nullable and Unicode fields; sddpg connection URIs and
+  key=value parameters; hbfbird collation in FBCreateDB(); hbsqlit3
+  sqlite3_load_extension().
+* hbpgsql:
+  HB_PQCOPYFROMWA(): fast bulk upload of the current work area to a
+  PostgreSQL table using COPY (no temporary files), with WHILE/FOR
+  blocks and a field list; plain PQputCopyData()/PQputCopyEnd()
+  wrappers.
+  Many new libpq wrappers (guarded by libpq version); "params" functions
+  accept a hash instead of two arrays. New: PQlibVersion(),
+  PQsslAttribute(), PQresStatus(), PQresultErrorField() with PG_DIAG_*
+  constants, pg_encoding_to_char(); PQEXECPARAMS() got a <resultFormat>
+  parameter and no longer fails on an empty parameter array.
+  TPQServer: all :New() parameters optional, connection values are
+  escaped, extra connection options (e.g. SSL) in a hash as the 7th
+  parameter; :SetNull( .T. ) keeps SQL NULL as NIL instead of an empty
+  xBase value (default stays .F.).
+  TPQQuery/TPQRow: better NIL/NULL handling, empty dates can be written,
+  NAME columns recognized; fixes for 8-bit characters, 64-bit builds,
+  memory leaks and the :Query() parameter order.
+* rddads: AdsIsNull(), AdsGetRecordCount(), AdsDDAddIndexFile(),
+  "SQL:"/"TABLE:" prefixes in dbUseArea().
+* hbhpdf: error detail functions, HPDF_GetPageByIndex().
+* hbfoxpro: FoxPro commands (SCAN/ENDSCAN, SEEK ... TAG ... IN) and
+  functions (Between(), InList(), AElement(), Occurs(), fox_At() and
+  others). hbfship: StrOccurs().
+* hbct: SetKXLat()/GetKXLat()/SetKXTab()/GetKXTab(), more CT3 window
+  functions, glibc 2.31+ build fix.
+* hbnf: MS-DOS implementations of FT_PEEK()/FT_POKE()/FT_INP()/FT_OUTP()
+  and FT_SETTIME()/FT_SETDATE().
+* xhb: xHarbour compatible key codes (xhb_Inkey(), xhb_KeyTrans()),
+  bit operator functions, SET TRACE, HB_HASHID(), HB_LIBDO(),
+  HB_BITTEST(), ISDIR(), OCCURS().
+* hbziparc: progress callback for hb_UnzipFile().
+
+Platforms and compilers
+-----------------------
+
+* Windows on ARM: native 64-bit and 32-bit builds with Visual Studio
+  Build Tools, ARM64 cross builds with Clang/llvm-mingw, ARM64 exception
+  register dump.
+* Windows 10/11 and server counterparts build numbers are now detected
+  by the runtime (see hb_os() - this also depends if compiler supplies
+  a manifest resource to the program executable)
+* Clang compiler can be now effectively used on/for Windows (also when
+  cross compiled from various multilib toolchains), autodetection in
+  hbmk2 still prefers gcc over clang if both are available on path
+* WebAssembly via emscripten (HB_PLATFORM=wasm, HB_COMPILER=emcc).
+* Zig as a C compiler frontend, Clang acknowledged as system compiler
+  on FreeBSD 10+, BCC 6.5, experimental Tiny C Compiler support.
+* IBM AIX support (added in late 2011)
+* various OpenWatcom compatibility improvements
+* OS/2: files larger than 2 GB, non-blocking pipes. Windows device names
+  (\\.\PIPE\..., \\server\device) are recognized.
 
 Community
 ---------

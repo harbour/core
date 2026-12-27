@@ -7,6 +7,12 @@
    Entries may not always be in chronological/commit order.
    See license at the end of file. */
 
+2026-12-28 00:28 UTC+0100 Aleksander Czajczynski (hb fki.pl)
+  * package/winuni/RELNOTES.txt
+  * package/RELEASE-3.2.0.txt
+    * updated the document coverage, that was 15 years of developement
+      to recap
+
 2026-12-24 00:14 UTC+0100 Przemyslaw Czerpak (druzus/at/sen.waw.pl)
   * src/rtl/gtcgi/gtcgi.c
     ! fixed column calculation after console output when terminal used
