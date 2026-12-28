@@ -548,7 +548,8 @@ static void s_fileConFree( PHB_CONCLI conn )
 static PHB_CONCLI s_fileConNew( HB_SOCKET sd, const char * pszServer,
                                 int iPort, int iTimeOut,
                                 const char * pszPasswd, int iPassLen,
-                                int iLevel, int iStrategy )
+                                int iLevel, int iStrategy,
+                                PHB_ITEM pSockFilter )
 {
    PHB_CONCLI conn;
    int iLen;
@@ -571,7 +572,13 @@ static PHB_CONCLI s_fileConNew( HB_SOCKET sd, const char * pszServer,
    if( iPassLen )
       memcpy( conn->passwd, pszPasswd, iPassLen );
 
-   if( iLevel == HB_ZLIB_COMPRESSION_DISABLE )
+   if( pSockFilter )
+   {
+      PHB_ITEM pName = hb_hashGetCItemPtr( pSockFilter, "filter" );
+      const char * pszFilter = pName ? hb_itemGetCPtr( pName ) : "SSL";
+      conn->sock = hb_sockexNew( sd, pszFilter, pSockFilter );
+   }
+   else if( iLevel == HB_ZLIB_COMPRESSION_DISABLE )
       conn->sock = hb_sockexNew( sd, NULL, NULL );
    else
       conn->sock = hb_sockexNewZNet( sd, pszPasswd, iPassLen,
@@ -923,7 +930,8 @@ static PHB_CONCLI s_fileConnect( const char ** pFileName,
                                  const char * pszServer,
                                  int iPort, int iTimeOut, HB_BOOL fNoError,
                                  const char * pszPasswd, int iPassLen,
-                                 int iLevel, int iStrategy )
+                                 int iLevel, int iStrategy,
+                                 PHB_ITEM pSockFilter )
 {
    PHB_CONCLI conn = NULL;
 
@@ -970,7 +978,8 @@ static PHB_CONCLI s_fileConnect( const char ** pFileName,
                {
                   hb_socketSetNoDelay( sd, HB_TRUE );
                   conn = s_fileConNew( sd, pszIpAddres, iPort, iTimeOut,
-                                       pszPasswd, iPassLen, iLevel, iStrategy );
+                                       pszPasswd, iPassLen, iLevel, iStrategy,
+                                       pSockFilter );
                   if( conn )
                   {
                      HB_BYTE msgbuf[ NETIO_MSGLEN ];
@@ -1105,7 +1114,8 @@ HB_FUNC( NETIO_DECODE )
 }
 
 /* netio_Connect( [<cServer>], [<nPort>], [<nTimeOut>], ;
- *                [<cPasswd>], [<nCompressionLevel>], [<nStrategy>] ) --> <lOK>
+ *                [<cPasswd>], [<nCompressionLevel>], [<nStrategy>],
+ *                [<hSockFilter>] ) --> <lOK>
  */
 HB_FUNC( NETIO_CONNECT )
 {
@@ -1116,6 +1126,7 @@ HB_FUNC( NETIO_CONNECT )
        iPassLen = ( int ) hb_parclen( 4 ),
        iLevel = hb_parnidef( 5, HB_ZLIB_COMPRESSION_DISABLE ),
        iStrategy = hb_parnidef( 6, HB_ZLIB_STRATEGY_DEFAULT );
+   PHB_ITEM pSockFilter = hb_param( 7, HB_IT_HASH );
    PHB_CONCLI conn;
 
    if( iPassLen > NETIO_PASSWD_MAX )
@@ -1124,7 +1135,8 @@ HB_FUNC( NETIO_CONNECT )
    s_netio_init( NULL );
 
    conn = s_fileConnect( NULL, pszServer, iPort, iTimeOut, HB_TRUE,
-                         pszPasswd, iPassLen, iLevel, iStrategy );
+                         pszPasswd, iPassLen, iLevel, iStrategy,
+                         pSockFilter );
    if( conn )
    {
       PHB_CONDATA pConData = ( PHB_CONDATA ) hb_stackGetTSD( &s_conData );
@@ -1199,7 +1211,8 @@ HB_FUNC( NETIO_GETCONNECTION )
    s_netio_init( NULL );
 
    conn = s_fileConnect( NULL, pszServer, iPort, iTimeOut, HB_TRUE,
-                         pszPasswd, iPassLen, iLevel, iStrategy );
+                         pszPasswd, iPassLen, iLevel, iStrategy,
+                         NULL );
    if( conn )
    {
       PHB_CONCLI * conn_ptr = ( PHB_CONCLI * ) hb_gcAllocate( sizeof( PHB_CONCLI ),
@@ -1331,7 +1344,7 @@ static HB_BOOL s_netio_procexec( int iMsg, int iType )
    {
       if( ! conn )
          conn = s_fileConnect( &pszProcName, NULL, 0, 0, HB_FALSE,
-                               NULL, 0, HB_ZLIB_COMPRESSION_DISABLE, 0 );
+                               NULL, 0, HB_ZLIB_COMPRESSION_DISABLE, 0, NULL );
       if( conn )
       {
          if( s_fileConLock( conn ) )
@@ -1613,7 +1626,7 @@ static HB_BOOL s_fileDirExists( PHB_FILE_FUNCS pFuncs, const char * pszDirName )
    HB_SYMBOL_UNUSED( pFuncs );
 
    conn = s_fileConnect( &pszDirName, NULL, 0, 0, HB_FALSE,
-                         NULL, 0, HB_ZLIB_COMPRESSION_DISABLE, 0 );
+                         NULL, 0, HB_ZLIB_COMPRESSION_DISABLE, 0, NULL );
    if( conn )
    {
       if( s_fileConLock( conn ) )
@@ -1641,7 +1654,7 @@ static HB_BOOL s_fileDirMake( PHB_FILE_FUNCS pFuncs, const char * pszDirName )
    HB_SYMBOL_UNUSED( pFuncs );
 
    conn = s_fileConnect( &pszDirName, NULL, 0, 0, HB_FALSE,
-                         NULL, 0, HB_ZLIB_COMPRESSION_DISABLE, 0 );
+                         NULL, 0, HB_ZLIB_COMPRESSION_DISABLE, 0, NULL );
    if( conn )
    {
       if( s_fileConLock( conn ) )
@@ -1669,7 +1682,7 @@ static HB_BOOL s_fileDirRemove( PHB_FILE_FUNCS pFuncs, const char * pszDirName )
    HB_SYMBOL_UNUSED( pFuncs );
 
    conn = s_fileConnect( &pszDirName, NULL, 0, 0, HB_FALSE,
-                         NULL, 0, HB_ZLIB_COMPRESSION_DISABLE, 0 );
+                         NULL, 0, HB_ZLIB_COMPRESSION_DISABLE, 0, NULL );
    if( conn )
    {
       if( s_fileConLock( conn ) )
@@ -1697,7 +1710,7 @@ static double s_fileDirSpace( PHB_FILE_FUNCS pFuncs, const char * pszDirName, HB
    HB_SYMBOL_UNUSED( pFuncs );
 
    conn = s_fileConnect( &pszDirName, NULL, 0, 0, HB_FALSE,
-                         NULL, 0, HB_ZLIB_COMPRESSION_DISABLE, 0 );
+                         NULL, 0, HB_ZLIB_COMPRESSION_DISABLE, 0, NULL );
    if( conn )
    {
       if( s_fileConLock( conn ) )
@@ -1730,7 +1743,7 @@ static PHB_ITEM s_fileDirectory( PHB_FILE_FUNCS pFuncs, const char * pszDirSpec,
    HB_SYMBOL_UNUSED( pFuncs );
 
    conn = s_fileConnect( &pszDirSpec, NULL, 0, 0, HB_FALSE,
-                         NULL, 0, HB_ZLIB_COMPRESSION_DISABLE, 0 );
+                         NULL, 0, HB_ZLIB_COMPRESSION_DISABLE, 0, NULL );
    if( conn )
    {
       if( s_fileConLock( conn ) )
@@ -1804,7 +1817,7 @@ static HB_BOOL s_fileExists( PHB_FILE_FUNCS pFuncs, const char * pszFileName, ch
       hb_strncpy( pRetPath, pszFileName, HB_PATH_MAX - 1 );
 
    conn = s_fileConnect( &pszFileName, NULL, 0, 0, HB_FALSE,
-                         NULL, 0, HB_ZLIB_COMPRESSION_DISABLE, 0 );
+                         NULL, 0, HB_ZLIB_COMPRESSION_DISABLE, 0, NULL );
    if( conn )
    {
       if( s_fileConLock( conn ) )
@@ -1832,7 +1845,7 @@ static HB_BOOL s_fileDelete( PHB_FILE_FUNCS pFuncs, const char * pszFileName )
    HB_SYMBOL_UNUSED( pFuncs );
 
    conn = s_fileConnect( &pszFileName, NULL, 0, 0, HB_FALSE,
-                         NULL, 0, HB_ZLIB_COMPRESSION_DISABLE, 0 );
+                         NULL, 0, HB_ZLIB_COMPRESSION_DISABLE, 0, NULL );
    if( conn )
    {
       if( s_fileConLock( conn ) )
@@ -1860,7 +1873,7 @@ static HB_BOOL s_fileRename( PHB_FILE_FUNCS pFuncs, const char * pszFileName, co
    HB_SYMBOL_UNUSED( pFuncs );
 
    conn = s_fileConnect( &pszFileName, NULL, 0, 0, HB_FALSE,
-                         NULL, 0, HB_ZLIB_COMPRESSION_DISABLE, 0 );
+                         NULL, 0, HB_ZLIB_COMPRESSION_DISABLE, 0, NULL );
    if( conn )
    {
       s_fileConnCheck( conn, &pszNewName, HB_FALSE, &fResult );
@@ -1903,7 +1916,7 @@ static HB_BOOL s_fileCopy( PHB_FILE_FUNCS pFuncs, const char * pszSrcFile, const
       return hb_fsCopy( pszSrcFile, pszDstFile );
 
    conn = s_fileConnect( &pszSource, NULL, 0, 0, HB_FALSE,
-                         NULL, 0, HB_ZLIB_COMPRESSION_DISABLE, 0 );
+                         NULL, 0, HB_ZLIB_COMPRESSION_DISABLE, 0, NULL );
    if( conn )
    {
       if( s_fileConnCheck( conn, &pszDstFile, HB_FALSE, &fResult ) == NULL )
@@ -1940,7 +1953,7 @@ static HB_BOOL s_fileAttrGet( PHB_FILE_FUNCS pFuncs, const char * pszFileName, H
    HB_SYMBOL_UNUSED( pFuncs );
 
    conn = s_fileConnect( &pszFileName, NULL, 0, 0, HB_FALSE,
-                         NULL, 0, HB_ZLIB_COMPRESSION_DISABLE, 0 );
+                         NULL, 0, HB_ZLIB_COMPRESSION_DISABLE, 0, NULL );
    if( conn )
    {
       if( s_fileConLock( conn ) )
@@ -1972,7 +1985,7 @@ static HB_BOOL s_fileAttrSet( PHB_FILE_FUNCS pFuncs, const char * pszFileName, H
    HB_SYMBOL_UNUSED( pFuncs );
 
    conn = s_fileConnect( &pszFileName, NULL, 0, 0, HB_FALSE,
-                         NULL, 0, HB_ZLIB_COMPRESSION_DISABLE, 0 );
+                         NULL, 0, HB_ZLIB_COMPRESSION_DISABLE, 0, NULL );
    if( conn )
    {
       if( s_fileConLock( conn ) )
@@ -2001,7 +2014,7 @@ static HB_BOOL s_fileTimeGet( PHB_FILE_FUNCS pFuncs, const char * pszFileName, l
    HB_SYMBOL_UNUSED( pFuncs );
 
    conn = s_fileConnect( &pszFileName, NULL, 0, 0, HB_FALSE,
-                         NULL, 0, HB_ZLIB_COMPRESSION_DISABLE, 0 );
+                         NULL, 0, HB_ZLIB_COMPRESSION_DISABLE, 0, NULL );
    if( conn )
    {
       if( s_fileConLock( conn ) )
@@ -2034,7 +2047,7 @@ static HB_BOOL s_fileTimeSet( PHB_FILE_FUNCS pFuncs, const char * pszFileName, l
    HB_SYMBOL_UNUSED( pFuncs );
 
    conn = s_fileConnect( &pszFileName, NULL, 0, 0, HB_FALSE,
-                         NULL, 0, HB_ZLIB_COMPRESSION_DISABLE, 0 );
+                         NULL, 0, HB_ZLIB_COMPRESSION_DISABLE, 0, NULL );
    if( conn )
    {
       if( s_fileConLock( conn ) )
@@ -2064,7 +2077,7 @@ static HB_BOOL s_fileLink( PHB_FILE_FUNCS pFuncs, const char * pszExisting, cons
    HB_SYMBOL_UNUSED( pFuncs );
 
    conn = s_fileConnect( &pszExisting, NULL, 0, 0, HB_FALSE,
-                         NULL, 0, HB_ZLIB_COMPRESSION_DISABLE, 0 );
+                         NULL, 0, HB_ZLIB_COMPRESSION_DISABLE, 0, NULL );
    if( conn )
    {
       s_fileConnCheck( conn, &pszNewName, HB_FALSE, &fResult );
@@ -2105,7 +2118,7 @@ static HB_BOOL s_fileLinkSym( PHB_FILE_FUNCS pFuncs, const char * pszTarget, con
    HB_SYMBOL_UNUSED( pFuncs );
 
    conn = s_fileConnect( &pszTarget, NULL, 0, 0, HB_FALSE,
-                         NULL, 0, HB_ZLIB_COMPRESSION_DISABLE, 0 );
+                         NULL, 0, HB_ZLIB_COMPRESSION_DISABLE, 0, NULL );
    if( conn )
    {
       s_fileConnCheck( conn, &pszNewName, HB_FALSE, &fResult );
@@ -2146,7 +2159,7 @@ static char * s_fileLinkRead( PHB_FILE_FUNCS pFuncs, const char * pszFileName )
    HB_SYMBOL_UNUSED( pFuncs );
 
    conn = s_fileConnect( &pszFileName, NULL, 0, 0, HB_FALSE,
-                         NULL, 0, HB_ZLIB_COMPRESSION_DISABLE, 0 );
+                         NULL, 0, HB_ZLIB_COMPRESSION_DISABLE, 0, NULL );
    if( conn )
    {
       if( s_fileConLock( conn ) )
@@ -2201,7 +2214,7 @@ static PHB_FILE s_fileOpen( PHB_FILE_FUNCS pFuncs, const char * pszFileName,
    HB_SYMBOL_UNUSED( pPaths );
 
    conn = s_fileConnect( &pszFile, NULL, 0, 0, HB_FALSE,
-                         NULL, 0, HB_ZLIB_COMPRESSION_DISABLE, 0 );
+                         NULL, 0, HB_ZLIB_COMPRESSION_DISABLE, 0, NULL );
    if( conn )
    {
       if( s_fileConLock( conn ) )
