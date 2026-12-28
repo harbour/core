@@ -70,6 +70,8 @@ HB_FUNC( __RUN )
       LPTSTR lpCommand = HB_CHARDUP( pszCommand );
       ( void ) HB_WINAPI_SYSTEM( lpCommand );
       hb_xfree( lpCommand );
+#elif defined( __IPHONE_OS_VERSION_MIN_REQUIRED )
+      /* iOS / iPadOS SDKs mark system() unavailable */
 #else
       char * pszFree = NULL;
 

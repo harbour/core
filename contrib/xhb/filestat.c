@@ -85,7 +85,7 @@ HB_FUNC( FILESTATS )
    HB_BOOL    fResult = HB_FALSE;
    char       szAttr[ 21 ];
    HB_FOFFSET llSize = 0;
-   long       lcDate = 0, lcTime = 0, lmDate = 0, lmTime = 0;
+   long       lcDate = 0, lcTime = 0, lmDate = 0, lmTime = 0, laDate = 0, laTime = 0;
 
    /* Parameter checking */
    if( hb_parclen( 1 ) == 0 )
@@ -237,7 +237,7 @@ HB_FUNC( FILESTATS )
                lcTime = 0;
             }
 
-            if( FileTimeToLocalFileTime( &ffind.ftLastAccessTime, &filetime ) &&
+            if( FileTimeToLocalFileTime( &ffind.ftLastWriteTime, &filetime ) &&
                 FileTimeToSystemTime( &filetime, &time ) )
             {
                lmDate = hb_dateEncode( time.wYear, time.wMonth, time.wDay );
@@ -245,8 +245,20 @@ HB_FUNC( FILESTATS )
             }
             else
             {
-               lcDate = hb_dateEncode( 0, 0, 0 );
-               lcTime = 0;
+               lmDate = hb_dateEncode( 0, 0, 0 );
+               lmTime = 0;
+            }
+
+            if( FileTimeToLocalFileTime( &ffind.ftLastAccessTime, &filetime ) &&
+                FileTimeToSystemTime( &filetime, &time ) )
+            {
+               laDate = hb_dateEncode( time.wYear, time.wMonth, time.wDay );
+               laTime = time.wHour * 3600 + time.wMinute * 60 + time.wSecond;
+            }
+            else
+            {
+               laDate = hb_dateEncode( 0, 0, 0 );
+               laTime = 0;
             }
             fResult = HB_TRUE;
          }
@@ -290,6 +302,8 @@ HB_FUNC( FILESTATS )
       hb_stornint( lcTime, 5 );
       hb_stordl( lmDate, 6 );
       hb_stornint( lmTime, 7 );
+      hb_stordl( laDate, 8 );
+      hb_stornint( laTime, 9 );
 
       hb_retl( HB_TRUE );
    }
