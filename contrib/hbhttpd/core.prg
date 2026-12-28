@@ -145,7 +145,7 @@ METHOD Run( hConfig ) CLASS UHttpd
       RETURN .F.
    ENDIF
 
-   IF ! hb_socketListen( ::hListen )
+   IF ! hb_socketListen( ::hListen, 256 )
       ::cError := "Listen error: " + hb_socketErrorString()
       hb_socketClose( ::hListen )
       RETURN .F.
@@ -900,7 +900,7 @@ STATIC FUNCTION MakeResponse( hConfig )
    ENDSWITCH
 
    cRet += cStatus + CR_LF
-   IF t_nStatusCode != 200
+   IF t_nStatusCode != 200 .AND. ( t_nStatusCode < 400 .OR. Len( t_cResult ) == 0 )
       t_cResult := "<html><body><h1>" + cStatus + "</h1></body></html>"
    ENDIF
    UAddHeader( "Content-Length", hb_ntos( Len( t_cResult ) ) )
@@ -963,6 +963,7 @@ STATIC FUNCTION UErrorHandler( oErr, oServer )
 STATIC FUNCTION GetErrorDesc( oErr )
 
    LOCAL cRet, nI, cI, aPar, nJ, xI
+   LOCAL nOldArea
 
    cRet := "ERRORLOG ============================================================" + hb_eol() + ;
       "Error: " + oErr:subsystem + "/" + ErrDescCode( oErr:genCode ) + "(" + hb_ntos( oErr:genCode ) + ") " + ;
@@ -1016,43 +1017,44 @@ STATIC FUNCTION GetErrorDesc( oErr )
    cRet += "  Harbour: " + Version() + ", " + hb_BuildDate() + hb_eol()
    cRet += hb_eol()
 
-   IF oErr:genCode != EG_MEM
+   IF oErr:genCode != EG_MEM .AND. oErr:genCode != EG_OPEN
+
+      nOldArea := Select()
+
       cRet += "Database areas:" + hb_eol()
-      cRet += "    Current: " + hb_ntos( Select() ) + "  " + Alias() + hb_eol()
+      cRet += "    Current: " + hb_ntos( nOldArea ) + hb_eol()
 
       BEGIN SEQUENCE WITH {| o | Break( o ) }
-         IF Used()
-            cRet += "    Filter: " + dbFilter() + hb_eol()
-            cRet += "    Relation: " + dbRelation() + hb_eol()
-            cRet += "    Index expression: " + ordKey( ordSetFocus() ) + hb_eol()
-            cRet += hb_eol()
+
+         FOR nI := 1 TO 250
+
             BEGIN SEQUENCE WITH {| o | Break( o ) }
-               FOR nI := 1 TO FCount()
-                  cRet += Str( nI, 6 ) + " " + PadR( FieldName( nI ), 14 ) + ": " + hb_ValToExp( FieldGet( nI ) ) + hb_eol()
-               NEXT
+
+               dbSelectArea( nI )
+
+               IF Used()
+                  cRet += Str( nI, 6 ) + " " + ;
+                     rddName() + " " + ;
+                     PadR( Alias(), 15 ) + hb_eol()
+               ENDIF
+
             RECOVER
-               cRet += "!!! Error reading database fields !!!" + hb_eol()
+
+               cRet += "!!! Error accessing workarea number: " + ;
+                  Str( nI, 4 ) + " !!!" + hb_eol()
+
             END SEQUENCE
-            cRet += hb_eol()
-         ENDIF
-      RECOVER
-         cRet += "!!! Error accessing current workarea !!!" + hb_eol()
+
+         NEXT
+
+      ALWAYS
+
+         dbSelectArea( nOldArea )
+
       END SEQUENCE
 
-      FOR nI := 1 TO 250
-         BEGIN SEQUENCE WITH {| o | Break( o ) }
-            IF Used()
-               dbSelectArea( nI )
-               cRet += Str( nI, 6 ) + " " + rddName() + " " + PadR( Alias(), 15 ) + ;
-                  Str( RecNo() ) + "/" + Str( LastRec() ) + ;
-                  iif( Empty( ordSetFocus() ), "", " Index " + ordSetFocus() + "(" + hb_ntos( ordNumber() ) + ")" ) + hb_eol()
-               dbCloseArea()
-            ENDIF
-         RECOVER
-            cRet += "!!! Error accessing workarea number: " + Str( nI, 4 ) + "!!!" + hb_eol()
-         END SEQUENCE
-      NEXT
       cRet += hb_eol()
+
    ENDIF
 
    RETURN cRet
