@@ -1112,9 +1112,22 @@ extern int ZEXPORT zipOpenNewFileInZip4_64 (zipFile file, const char* filename, 
     if (comment==NULL)
         size_comment = 0;
     else
-        size_comment = (uInt)strlen(comment);
+    {
+        size_t len_comment = strlen(comment);
+        if (len_comment > 0xFFFF)
+            return ZIP_PARAMERROR;
+        size_comment = (uInt)len_comment;
+    }
 
-    size_filename = (uInt)strlen(filename);
+    {
+        size_t len_filename = strlen(filename);
+        if (len_filename > 0xFFFF)
+            return ZIP_PARAMERROR;
+        size_filename = (uInt)len_filename;
+    }
+
+    if (size_extrafield_local > 0xFFFF || size_extrafield_global > 0xFFFF)
+        return ZIP_PARAMERROR;
 
     if (zipfi == NULL)
         zi->ci.dosDate = 0;
@@ -1148,6 +1161,8 @@ extern int ZEXPORT zipOpenNewFileInZip4_64 (zipFile file, const char* filename, 
     zi->ci.size_centralExtraFree = 32; // Extra space we have reserved in case we need to add ZIP64 extra info data
 
     zi->ci.central_header = (char*)ALLOC((uInt)zi->ci.size_centralheader + zi->ci.size_centralExtraFree);
+    if (zi->ci.central_header == NULL)
+        return ZIP_INTERNALERROR;
 
     zi->ci.size_centralExtra = size_extrafield_global;
     zip64local_putValue_inmemory(zi->ci.central_header,(uLong)CENTRALHEADERMAGIC,4);
@@ -1190,8 +1205,6 @@ extern int ZEXPORT zipOpenNewFileInZip4_64 (zipFile file, const char* filename, 
     for (i=0;i<size_comment;i++)
         *(zi->ci.central_header+SIZECENTRALHEADER+size_filename+
               size_extrafield_global+i) = *(comment+i);
-    if (zi->ci.central_header == NULL)
-        return ZIP_INTERNALERROR;
 
     zi->ci.zip64 = zip64;
     zi->ci.totalCompressedData = 0;

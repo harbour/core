@@ -245,13 +245,12 @@ static void _hb_jsonEncode( PHB_ITEM pValue, PHB_JSON_ENCODE_CTX pCtx,
       char buf[ 24 ];
       HB_MAXINT nVal = hb_itemGetNInt( pValue );
       HB_BOOL fNeg = nVal < 0;
+      HB_MAXUINT uVal = fNeg ? ( HB_MAXUINT ) ( -( nVal + 1 ) ) + 1 : ( HB_MAXUINT ) nVal;
       int i = 0;
 
-      if( fNeg )
-         nVal = -nVal;
       do
-         buf[ sizeof( buf ) - ++i ] = ( nVal % 10 ) + '0';
-      while( ( nVal /= 10 ) != 0 );
+         buf[ sizeof( buf ) - ++i ] = ( char ) ( ( uVal % 10 ) + '0' );
+      while( ( uVal /= 10 ) != 0 );
       if( fNeg )
          buf[ sizeof( buf ) - ++i ] = '-';
       _hb_jsonCtxAdd( pCtx, &buf[ sizeof( buf ) - i ], i );
@@ -404,8 +403,13 @@ static const char * _skipws( const char * szSource )
    return szSource;
 }
 
-static const char * _hb_jsonDecode( const char * szSource, PHB_ITEM pValue, PHB_CODEPAGE cdp )
+#define HB_JSON_MAX_DEPTH  64
+
+static const char * _hb_jsonDecode( const char * szSource, PHB_ITEM pValue, PHB_CODEPAGE cdp, int iDepth )
 {
+   if( iDepth > HB_JSON_MAX_DEPTH )
+      return NULL;
+
    if( *szSource == '\"' )
    {
       char * szDest, * szHead;
@@ -512,22 +516,38 @@ static const char * _hb_jsonDecode( const char * szSource, PHB_ITEM pValue, PHB_
 
       while( *szSource >= '0' && *szSource <= '9' )
       {
-         nValue = nValue * 10 + *szSource - '0';
+         int iDigit = *szSource - '0';
+         if( ! fDbl )
+         {
+            if( nValue > ( HB_VMLONG_MAX - iDigit ) / 10 )
+            {
+               dblValue = ( double ) nValue * 10.0 + ( double ) iDigit;
+               fDbl = HB_TRUE;
+            }
+            else
+               nValue = nValue * 10 + iDigit;
+         }
+         else
+            dblValue = dblValue * 10.0 + ( double ) iDigit;
          szSource++;
       }
       if( *szSource == '.' )
       {
          double mult = 1;
 
-         dblValue = ( double ) nValue;
-         fDbl = HB_TRUE;
+         if( ! fDbl )
+         {
+            dblValue = ( double ) nValue;
+            fDbl = HB_TRUE;
+         }
          szSource++;
          while( *szSource >= '0' && *szSource <= '9' )
          {
             mult /= 10;
             dblValue += ( ( double ) ( *szSource - '0' ) ) * mult;
             szSource++;
-            iDec++;
+            if( iDec < 16 )
+               iDec++;
          }
       }
       if( *szSource == 'e' || *szSource == 'E' )
@@ -537,12 +557,13 @@ static const char * _hb_jsonDecode( const char * szSource, PHB_ITEM pValue, PHB_
 
          szSource++;
          fNegExp = *szSource == '-';
-         if( fNegExp )
+         if( fNegExp || *szSource == '+' )
             szSource++;
 
          while( *szSource >= '0' && *szSource <= '9' )
          {
-            iExp = iExp * 10 + *szSource - '0';
+            if( iExp < 1000 )
+               iExp = iExp * 10 + ( *szSource - '0' );
             szSource++;
          }
          if( ! fDbl )
@@ -550,8 +571,14 @@ static const char * _hb_jsonDecode( const char * szSource, PHB_ITEM pValue, PHB_
             dblValue = ( double ) nValue;
             fDbl = HB_TRUE;
          }
-         if( fNegExp )
+         if( iExp > 308 )
+            iExp = 308;
+         if( fNegExp && iDec < 16 )
+         {
             iDec += iExp;
+            if( iDec > 16 )
+               iDec = 16;
+         }
          dblValue = hb_numExpConv( dblValue, fNegExp ? iExp : -iExp );
       }
 
@@ -586,7 +613,7 @@ static const char * _hb_jsonDecode( const char * szSource, PHB_ITEM pValue, PHB_
 
          for( ;; )
          {
-            szSource = _hb_jsonDecode( szSource, pItem, cdp );
+            szSource = _hb_jsonDecode( szSource, pItem, cdp, iDepth + 1 );
             if( ! szSource )
             {
                hb_itemRelease( pItem );
@@ -624,10 +651,10 @@ static const char * _hb_jsonDecode( const char * szSource, PHB_ITEM pValue, PHB_
          for( ;; )
          {
             /* Do we need to check if key does not exist yet? */
-            if( ( szSource = _hb_jsonDecode( szSource, pItemKey, cdp ) ) == NULL ||
+            if( ( szSource = _hb_jsonDecode( szSource, pItemKey, cdp, iDepth + 1 ) ) == NULL ||
                 ! HB_IS_STRING( pItemKey ) ||
                 * ( szSource = _skipws( szSource ) ) != ':' ||
-                ( szSource = _hb_jsonDecode( _skipws( szSource + 1 ), pItemValue, cdp ) ) == NULL)
+                ( szSource = _hb_jsonDecode( _skipws( szSource + 1 ), pItemValue, cdp, iDepth + 1 ) ) == NULL)
             {
                hb_itemRelease( pItemKey );
                hb_itemRelease( pItemValue );
@@ -701,7 +728,7 @@ HB_SIZE hb_jsonDecodeCP( const char * szSource, PHB_ITEM pValue, PHB_CODEPAGE cd
    PHB_ITEM pItem = pValue ? pValue : hb_itemNew( NULL );
    const char * sz;
 
-   sz = szSource ? _hb_jsonDecode( _skipws( szSource ), pItem, cdp ) : NULL;
+   sz = szSource ? _hb_jsonDecode( _skipws( szSource ), pItem, cdp, 0 ) : NULL;
    if( ! pValue )
       hb_itemRelease( pItem );
    if( sz )
