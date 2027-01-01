@@ -256,6 +256,7 @@
 #define HB_CURLOPT_MAIL_AUTH                  207
 #define HB_CURLOPT_MAXLIFETIME_CONN           208
 #define HB_CURLOPT_XFERINFOFUNCTION           219
+#define HB_CURLOPT_XOAUTH2_BEARER             220
 #define HB_CURLOPT_PROXY_SERVICE_NAME         235
 #define HB_CURLOPT_MIMEPOST                   269
 #define HB_CURLOPT_PROTOCOLS_STR              318

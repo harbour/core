@@ -1433,6 +1433,12 @@ HB_FUNC( CURL_EASY_SETOPT )
                break;
 #endif
 
+#if LIBCURL_VERSION_NUM >= 0x072100
+            case HB_CURLOPT_XOAUTH2_BEARER:
+               res = curl_easy_setopt( hb_curl->curl, CURLOPT_XOAUTH2_BEARER, hb_curl_StrHash( hb_curl, hb_parc( 3 ) ) );
+               break;
+#endif
+
                /* TFTP options */
 
 #if LIBCURL_VERSION_NUM >= 0x071304

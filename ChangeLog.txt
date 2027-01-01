@@ -174,6 +174,15 @@
   * package/harbour.spec
     * respect HB_WITH_OPENSSL envvar in RPM build process
 
+2026-12-13 02:54 UTC-0800 Pritpal Bedi (bedipritpal hotmail.com)
+  * contrib/hbcurl/core.c
+  * contrib/hbcurl/hbcurl.ch
+    + added HB_CURLOPT_XOAUTH2_BEARER (CURLOPT_XOAUTH2_BEARER, libcurl 7.33.0+)
+      OAuth 2.0 access token for SMTP, IMAP, POP3 and HTTP logins - needed by
+      Gmail and Microsoft 365 where password logins are being retired:
+         curl_easy_setopt( hCurl, HB_CURLOPT_USERNAME, "user@gmail.com" )
+         curl_easy_setopt( hCurl, HB_CURLOPT_XOAUTH2_BEARER, cAccessToken )
+
 2026-12-11 03:04 UTC+0100 Przemyslaw Czerpak (druzus/at/sen.waw.pl)
   * contrib/gtqtc/gtqtc.h
   * contrib/gtqtc/gtqtc1.cpp
