@@ -57,7 +57,7 @@
 
 FUNCTION netio_MTServer( nPort, cIfAddr, cRootDir, xRPC, ;
                          cPasswd, nCompressLevel, nStrategy, ;
-                         sSrvFunc )
+                         sSrvFunc, hSockFilter )
 
    LOCAL pListenSocket, lRPC
    LOCAL oError
@@ -84,7 +84,8 @@ FUNCTION netio_MTServer( nPort, cIfAddr, cRootDir, xRPC, ;
       IF ! Empty( pListenSocket )
          hb_threadDetach( hb_threadStart( @netio_srvloop(), pListenSocket, ;
                                           xRPC, sSrvFunc, ;
-                                          cPasswd, nCompressLevel, nStrategy ) )
+                                          cPasswd, nCompressLevel, nStrategy, ;
+                                          hSockFilter ) )
       ENDIF
    ELSE
       oError := ErrorNew()
@@ -105,15 +106,39 @@ FUNCTION netio_MTServer( nPort, cIfAddr, cRootDir, xRPC, ;
    RETURN pListenSocket
 
 
-STATIC FUNCTION NETIO_SRVLOOP( pListenSocket, xRPC, sSrvFunc, ... )
+STATIC FUNCTION NETIO_SRVLOOP( pListenSocket, xRPC, sSrvFunc, ;
+                                cPasswd, nCompressLevel, nStrategy, ;
+                                hSockFilter )
 
    LOCAL pConnectionSocket
 
    DO WHILE .T.
-      pConnectionSocket := netio_Accept( pListenSocket,, ... )
+
+      BEGIN SEQUENCE WITH {| e | Break( e ) }
+
+         IF hSockFilter != NIL
+            // Clone the filter hash so each connection gets its own copy
+            pConnectionSocket := netio_Accept( pListenSocket,,,,, hb_HClone( hSockFilter ) )
+         ELSE
+            pConnectionSocket := netio_Accept( pListenSocket,, ;
+               cPasswd, nCompressLevel, nStrategy )
+         ENDIF
+
+      RECOVER
+         pConnectionSocket := NIL
+      END SEQUENCE
+
       IF Empty( pConnectionSocket )
-         EXIT
+         IF netio_IsStopped( pListenSocket )
+            EXIT
+         ENDIF
+         // netio_Accept returned empty — could be a transient error such as
+         // a failed SSL handshake from a crashed or invalid client.
+         // Sleep briefly to avoid tight-looping, then retry.
+         hb_idleSleep( 0.25 )
+         LOOP
       ENDIF
+
       IF xRPC != NIL
          netio_RPCFilter( pConnectionSocket, xRPC )
       ENDIF

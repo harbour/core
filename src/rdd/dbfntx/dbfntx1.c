@@ -1566,6 +1566,87 @@ static LPTAGINFO hb_ntxTagLoad( LPNTXINDEX pIndex, HB_ULONG ulBlock,
        lpNTX->key_expr[ 0 ] < 0x20 )
       return NULL;
 
+   {
+      /* Reject unsafe on-disk NTX expressions before macro compilation */
+      const char * aExprs[ 2 ];
+      int iExpr, iCount = 1;
+      static const char * const s_szSafeNtxFuncs[] = {
+         "UPPER", "LOWER", "DTOS", "DTOC", "STR", "STRZERO", "PADL", "PADR", "PADC",
+         "LEFT", "RIGHT", "SUBSTR", "ALLTRIM", "LTRIM", "RTRIM", "TRIM", "VAL",
+         "DESCEND", "DELETED", "RECNO", "EMPTY", "IIF", "IF", "LEN", "AT", "RAT",
+         "SPACE", "STOD", "CTOD", "YEAR", "MONTH", "DAY", "TTOC", "TTOS",
+         "HB_TTOC", "HB_TTOS", "HB_STRTOUTF8", "TRANSFORM", "CHR", "ASC",
+         "ABS", "INT", "ROUND", "SOUNDEX", "REPLICATE", "STRTRAN", "STUFF",
+         "MIN", "MAX", "FIELDGET", "ORDKEYVAL", "ORDKEYNO", "ISDIGIT", "ISALPHA",
+         "ISUPPER", "ISLOWER", "PROPER", NULL
+      };
+
+      aExprs[ 0 ] = ( const char * ) lpNTX->key_expr;
+      if( ( usType & NTX_FLAG_FORITEM ) && lpNTX->for_expr[ 0 ] >= 0x20 )
+         aExprs[ iCount++ ] = ( const char * ) lpNTX->for_expr;
+
+      for( iExpr = 0; iExpr < iCount; iExpr++ )
+      {
+         const char * p = aExprs[ iExpr ];
+         char cQuote = '\0';
+
+         while( *p )
+         {
+            unsigned char ch = ( unsigned char ) *p;
+            if( cQuote )
+            {
+               if( ch == ( unsigned char ) cQuote )
+                  cQuote = '\0';
+               p++;
+               continue;
+            }
+            if( ch == '"' || ch == '\'' )
+            {
+               cQuote = ( char ) ch;
+               p++;
+               continue;
+            }
+            if( ch == '&' || ch == '{' || ch == '}' || ch == ';' || ch == ':' )
+               return NULL;
+            if( HB_ISFIRSTIDCHAR( ch ) )
+            {
+               char szId[ 65 ];
+               int iLen = 0;
+               const char * q;
+               while( *p && HB_ISNEXTIDCHAR( ( unsigned char ) *p ) )
+               {
+                  if( iLen < 64 )
+                     szId[ iLen++ ] = ( char ) HB_TOUPPER( ( unsigned char ) *p );
+                  p++;
+               }
+               szId[ iLen ] = '\0';
+               q = p;
+               while( *q == ' ' || *q == '\t' )
+                  q++;
+               if( *q == '(' )
+               {
+                  HB_BOOL fAllowed = HB_FALSE;
+                  int i;
+                  for( i = 0; s_szSafeNtxFuncs[ i ] != NULL; i++ )
+                  {
+                     if( strcmp( szId, s_szSafeNtxFuncs[ i ] ) == 0 )
+                     {
+                        fAllowed = HB_TRUE;
+                        break;
+                     }
+                  }
+                  if( ! fAllowed )
+                     return NULL;
+               }
+               continue;
+            }
+            p++;
+         }
+         if( cQuote != '\0' )
+            return NULL;
+      }
+   }
+
    if( SELF_COMPILE( &pIndex->pArea->dbfarea.area, ( const char * ) lpNTX->key_expr ) == HB_FAILURE )
       return NULL;
    pKeyExp = pIndex->pArea->dbfarea.area.valResult;

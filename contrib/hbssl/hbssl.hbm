@@ -11,6 +11,7 @@
 -depkeyhead=openssl:openssl/ssl.h
 -depcontrol=openssl:no{HB_BUILD_3RDEXT='no'}
 -depcontrol=openssl:${HB_WITH_OPENSSL}
+-depincpath=openssl:/opt/homebrew/opt/openssl/include
 -depincpath=openssl:/usr/local/opt/openssl/include
 -depincpath=openssl:/usr/local/opt/libressl/include
 -depincpath=openssl:/usr/include
@@ -22,11 +23,7 @@
 -depincpath=openssl:/usr/pkg/include
 -depfinish=openssl
 
-{darwin}-cflag=-DOPENSSL_NO_SHA256
-{darwin}-cflag=-DOPENSSL_NO_SHA512
-{darwin}-cflag=-DOPENSSL_NO_CAMELLIA
-{darwin}-cflag=-DOPENSSL_NO_DGRAM
-{darwin}-cflag=-DHB_OPENSSL_OLD_OSX_
+# Modern macOS uses Homebrew / OpenSSL 3+; legacy OS X 10.x flags removed
 
 # Patent expires in 2010/2011
 -cflag=-DOPENSSL_NO_IDEA

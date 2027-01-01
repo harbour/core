@@ -6,7 +6,8 @@
  *    netio_Listen( [<nPort>], [<cAddress>], [<cRootDir>], [<lRPC>] )
  *                                           --> <pListenSocket> | NIL
  *    netio_Accept( <pListenSocket>, [<nTimeOut>],
- *                  [<cPass>], [<nCompressionLevel>], [<nStrategy>] )
+ *                  [<cPass>], [<nCompressionLevel>], [<nStrategy>],
+ *                  [<hSockFilter>] )
  *                                           --> <pConnectionSocket> | NIL
  *    netio_Compress( <pConnectionSocket>,
  *                    [<cPass>], [<nCompressionLevel>], [<nStrategy>] )
@@ -97,6 +98,8 @@ typedef struct _HB_CONSTREAM
 }
 HB_CONSTREAM, * PHB_CONSTREAM;
 
+#define NETIO_MAX_MSG_SIZE     ( 32L * 1024L * 1024L )
+
 typedef struct _HB_CONSRV
 {
    PHB_SOCKEX     sock;
@@ -106,6 +109,7 @@ typedef struct _HB_CONSRV
    int            timeout;
    HB_BOOL        stop;
    HB_BOOL        rpc;
+   HB_BOOL        fileio;
    HB_BOOL        login;
    PHB_SYMB       rpcFunc;
    PHB_ITEM       rpcFilter;
@@ -123,6 +127,7 @@ typedef struct _HB_LISTENSD
    HB_SOCKET sd;
    HB_BOOL   stop;
    HB_BOOL   rpc;
+   HB_BOOL   fileio;
    char      rootPath[ HB_PATH_MAX ];
 }
 HB_LISTENSD, * PHB_LISTENSD;
@@ -140,6 +145,13 @@ static const char * s_consrvFilePath( char * pszFileName, PHB_CONSRV conn, HB_BO
    int iPos = 0, iLevel = 0;
    char ch = HB_OS_PATH_DELIM_CHR;
 
+   if( ! conn->fileio )
+      return NULL;
+
+   /* Reject symlinks when rooted to prevent symlink-escape outside rootPath */
+   if( fLink && conn->rootPathLen )
+      return NULL;
+
    if( conn->rootPathLen )
    {
       while( s_isDirSep( pszFileName[ 0 ] ) )
@@ -148,13 +160,17 @@ static const char * s_consrvFilePath( char * pszFileName, PHB_CONSRV conn, HB_BO
 
    while( pszFileName[ iPos ] && iLevel >= 0 )
    {
+      /* Block Windows drive specifiers / ADS when rooted */
+      if( conn->rootPathLen && pszFileName[ iPos ] == ':' )
+         return NULL;
+
       if( conn->rootPathLen && s_isDirSep( ch ) )
       {
          if( pszFileName[ iPos ] == '.' &&
              pszFileName[ iPos + 1 ] == '.' &&
              ( pszFileName[ iPos + 2 ] == '\0' ||
                s_isDirSep( pszFileName[ iPos + 2 ] ) ) )
-            --iLevel;
+            return NULL;
          else if( pszFileName[ iPos ] &&
                   ! s_isDirSep( pszFileName[ iPos ] ) &&
                   ! ( pszFileName[ iPos ] == '.' &&
@@ -327,15 +343,16 @@ static void s_consrvRet( PHB_CONSRV conn )
       hb_ret();
 }
 
-static PHB_CONSRV s_consrvNew( PHB_SOCKEX sock, const char * szRootPath, HB_BOOL rpc )
+static PHB_CONSRV s_consrvNew( PHB_SOCKEX sock, const char * szRootPath, HB_BOOL rpc, HB_BOOL fileio )
 {
    PHB_CONSRV conn = ( PHB_CONSRV ) memset( hb_xgrab( sizeof( HB_CONSRV ) ),
                                             0, sizeof( HB_CONSRV ) );
 
    conn->sock = sock;
    conn->rpc = rpc;
+   conn->fileio = fileio;
    conn->timeout = -1;
-   if( szRootPath )
+   if( szRootPath && fileio )
    {
       hb_strncpy( conn->rootPath, szRootPath, sizeof( conn->rootPath ) - 1 );
       conn->rootPathLen = ( int ) strlen( conn->rootPath );
@@ -441,7 +458,7 @@ static PHB_LISTENSD s_listenParam( int iParam, HB_BOOL fError )
    return NULL;
 }
 
-static void s_listenRet( HB_SOCKET sd, const char * szRootPath, HB_BOOL rpc )
+static void s_listenRet( HB_SOCKET sd, const char * szRootPath, HB_BOOL rpc, HB_BOOL fileio )
 {
    if( sd != HB_NO_SOCKET )
    {
@@ -452,18 +469,26 @@ static void s_listenRet( HB_SOCKET sd, const char * szRootPath, HB_BOOL rpc )
                                             0, sizeof( HB_LISTENSD ) );
       lsd->sd = sd;
       lsd->rpc = rpc;
-      if( szRootPath )
-         hb_strncpy( lsd->rootPath, szRootPath, sizeof( lsd->rootPath ) - 1 );
-      else
-         hb_fsBaseDirBuff( lsd->rootPath );
-      iLen = ( int ) strlen( lsd->rootPath );
-      if( iLen > 0 )
+      lsd->fileio = fileio;
+      if( ! fileio )
       {
-         if( ! s_isDirSep( lsd->rootPath[ iLen - 1 ] ) )
+         lsd->rootPath[ 0 ] = '\0';
+      }
+      else
+      {
+         if( szRootPath )
+            hb_strncpy( lsd->rootPath, szRootPath, sizeof( lsd->rootPath ) - 1 );
+         else
+            hb_fsBaseDirBuff( lsd->rootPath );
+         iLen = ( int ) strlen( lsd->rootPath );
+         if( iLen > 0 )
          {
-            if( iLen == ( int ) sizeof( lsd->rootPath ) - 1 )
-               --iLen;
-            lsd->rootPath[ iLen ] = HB_OS_PATH_DELIM_CHR;
+            if( ! s_isDirSep( lsd->rootPath[ iLen - 1 ] ) )
+            {
+               if( iLen == ( int ) sizeof( lsd->rootPath ) - 1 )
+                  --iLen;
+               lsd->rootPath[ iLen ] = HB_OS_PATH_DELIM_CHR;
+            }
          }
       }
       lsd_ptr = ( PHB_LISTENSD * ) hb_gcAllocate( sizeof( PHB_LISTENSD ),
@@ -473,6 +498,51 @@ static void s_listenRet( HB_SOCKET sd, const char * szRootPath, HB_BOOL rpc )
    }
    else
       hb_ret();
+}
+
+
+/* netio_FileIO( <pListenSocket> | <pConnectionSocket> [, <lEnable>] ) --> <lPrev>
+ */
+HB_FUNC( NETIO_FILEIO )
+{
+   PHB_LISTENSD lsd = s_listenParam( 1, HB_FALSE );
+   HB_BOOL fFileIO = HB_FALSE;
+
+   if( lsd )
+   {
+      fFileIO = lsd->fileio;
+      if( HB_ISLOG( 2 ) )
+         lsd->fileio = hb_parl( 2 );
+   }
+   else
+   {
+      PHB_CONSRV conn = s_consrvParam( 1 );
+      if( conn )
+      {
+         fFileIO = conn->fileio;
+         if( HB_ISLOG( 2 ) )
+            conn->fileio = hb_parl( 2 );
+      }
+   }
+   hb_retl( fFileIO );
+}
+
+/* netio_IsStopped( <pListenSocket> | <pConnectionSocket> ) --> <lStopped>
+ */
+HB_FUNC( NETIO_ISSTOPPED )
+{
+   PHB_LISTENSD lsd = s_listenParam( 1, HB_FALSE );
+   HB_BOOL fStopped = HB_TRUE;
+
+   if( lsd )
+      fStopped = lsd->stop || lsd->sd == HB_NO_SOCKET;
+   else
+   {
+      PHB_CONSRV conn = s_consrvParam( 1 );
+      if( conn )
+         fStopped = conn->stop || conn->sock == NULL;
+   }
+   hb_retl( fStopped );
 }
 
 
@@ -571,9 +641,17 @@ HB_FUNC( NETIO_LISTEN )
    const char * szAddress = hb_parc( 2 );
    const char * szRootPath = hb_parc( 3 );
    HB_BOOL fRPC = hb_parl( 4 );
+   HB_BOOL fFileIO = HB_TRUE;
    void * pSockAddr;
    unsigned uiLen;
    HB_SOCKET sd = HB_NO_SOCKET;
+
+   if( ( HB_ISLOG( 3 ) && ! hb_parl( 3 ) ) ||
+       ( szRootPath && strcmp( szRootPath, ":NONE:" ) == 0 ) )
+   {
+      fFileIO = HB_FALSE;
+      szRootPath = NULL;
+   }
 
    if( s_fInit )
    {
@@ -599,12 +677,20 @@ HB_FUNC( NETIO_LISTEN )
       hb_xfree( pSockAddr );
    }
 
-   s_listenRet( sd, szRootPath, fRPC );
+   s_listenRet( sd, szRootPath, fRPC, fFileIO );
 }
 
 /* netio_Accept( <pListenSocket>, [<nTimeOut>],
- *               [<cPass>], [<nCompressionLevel>], [<nStrategy>] )
+ *               [<cPass>], [<nCompressionLevel>], [<nStrategy>],
+ *               [<hSockFilter>] )
  *    --> <pConnectionSocket> | NIL
+ *
+ * When <hSockFilter> is provided (a hash), it is passed to
+ * hb_sockexNew() as the filter params. This allows wrapping the
+ * accepted socket with a registered filter such as "SSL" without
+ * creating a compile-time dependency on hbssl.
+ *
+ * Example: netio_Accept( pListen,, NIL,,, { "SSL" => pSSLCtx, "server" => .T. } )
  */
 HB_FUNC( NETIO_ACCEPT )
 {
@@ -616,6 +702,7 @@ HB_FUNC( NETIO_ACCEPT )
       HB_MAXINT timeout = hb_parnintdef( 2, -1 );
       HB_SOCKET connsd;
       int iLevel, iStrategy, keylen = ( int ) hb_parclen( 3 );
+      PHB_ITEM pSockFilter = hb_param( 6, HB_IT_HASH );
 
       if( keylen > NETIO_PASSWD_MAX )
          keylen = NETIO_PASSWD_MAX;
@@ -638,13 +725,23 @@ HB_FUNC( NETIO_ACCEPT )
          hb_socketSetKeepAlive( connsd, HB_TRUE );
          hb_socketSetNoDelay( connsd, HB_TRUE );
 
-         if( iLevel == HB_ZLIB_COMPRESSION_DISABLE )
+         if( pSockFilter )
+         {
+            /* Use the named socket filter (e.g., "SSL") from the hash.
+             * The filter must have been registered at startup by the
+             * appropriate contrib (e.g., hbssl registers "SSL").
+             */
+            PHB_ITEM pName = hb_hashGetCItemPtr( pSockFilter, "filter" );
+            const char * pszFilter = pName ? hb_itemGetCPtr( pName ) : "SSL";
+            sock = hb_sockexNew( connsd, pszFilter, pSockFilter );
+         }
+         else if( iLevel == HB_ZLIB_COMPRESSION_DISABLE )
             sock = hb_sockexNew( connsd, NULL, NULL );
          else
             sock = hb_sockexNewZNet( connsd, hb_parc( 3 ), keylen,
                                      iLevel, iStrategy );
          if( sock != NULL )
-            conn = s_consrvNew( sock, lsd->rootPath, lsd->rpc );
+            conn = s_consrvNew( sock, lsd->rootPath, lsd->rpc, lsd->fileio );
          else
             hb_socketClose( connsd );
       }
@@ -689,13 +786,18 @@ static HB_BOOL s_netio_login_accept( PHB_CONSRV conn )
    if( conn && conn->sock && ! conn->stop && ! conn->login )
    {
       HB_BYTE msgbuf[ NETIO_MSGLEN ];
+      int iPrevTimeout = conn->timeout;
+
+      /* Enforce a 15-second login handshake deadline to prevent unauthenticated Slowloris */
+      if( conn->timeout < 0 || conn->timeout > 15000 )
+         conn->timeout = 15000;
 
       if( s_srvRecvAll( conn, msgbuf, NETIO_MSGLEN ) &&
           HB_GET_LE_INT32( msgbuf ) == NETIO_LOGIN )
       {
          long len = HB_GET_LE_INT16( &msgbuf[ 4 ] );
 
-         if( len < ( long ) sizeof( msgbuf ) &&
+         if( len > 0 && len < ( long ) sizeof( msgbuf ) &&
              len == ( long ) strlen( NETIO_LOGINSTRID ) &&
              s_srvRecvAll( conn, msgbuf, len ) )
          {
@@ -709,6 +811,7 @@ static HB_BOOL s_netio_login_accept( PHB_CONSRV conn )
             }
          }
       }
+      conn->timeout = iPrevTimeout;
       if( ! conn->login )
          s_consrv_disconnect( conn );
    }
@@ -761,6 +864,22 @@ HB_FUNC( NETIO_SERVER )
             break;
 
          uiMsg = HB_GET_LE_UINT32( msgbuf );
+         if( ! conn->fileio &&
+             uiMsg != NETIO_SYNC &&
+             uiMsg != NETIO_PROC &&
+             uiMsg != NETIO_PROCIS &&
+             uiMsg != NETIO_PROCW &&
+             uiMsg != NETIO_FUNC &&
+             uiMsg != NETIO_FUNCCTRL &&
+             uiMsg != NETIO_SRVCLOSE )
+         {
+            /* RPC-only mode: refuse all remote filesystem commands and close connection */
+            HB_PUT_LE_UINT32( &msg[ 0 ], NETIO_ERROR );
+            HB_PUT_LE_UINT32( &msg[ 4 ], NETIO_ERR_UNSUPPORTED );
+            memset( msg + 8, '\0', NETIO_MSGLEN - 8 );
+            s_srvSendAll( conn, msg, NETIO_MSGLEN );
+            break;
+         }
          switch( uiMsg )
          {
             case NETIO_EXISTS:
@@ -1121,8 +1240,11 @@ HB_FUNC( NETIO_SERVER )
                iFileNo = HB_GET_LE_UINT16( &msgbuf[ 4 ] );
                size = HB_GET_LE_UINT32( &msgbuf[ 6 ] );
                iIndex = HB_GET_LE_INT32( &msgbuf[ 10 ] );
-               if( size < 0 )
+               if( size < 0 || size > NETIO_MAX_MSG_SIZE )
+               {
                   errCode = NETIO_ERR_WRONG_PARAM;
+                  conn->stop = HB_TRUE;
+               }
                else
                {
                   if( size > ( long ) ( sizeof( buffer ) - NETIO_MSGLEN ) )
@@ -1143,7 +1265,7 @@ HB_FUNC( NETIO_SERVER )
                            const char * data = ( const char * ) msg;
                            HB_SIZE nSize = size;
 
-                           pValue = hb_itemDeserialize( &data, &nSize );
+                           pValue = hb_itemDeserializeSafe( &data, &nSize );
                            if( ! pValue || nSize != 0 )
                               errCode = NETIO_ERR_WRONG_PARAM;
                         }
@@ -1179,7 +1301,7 @@ HB_FUNC( NETIO_SERVER )
                            HB_PUT_LE_UINT32( &msg[ 4 ], len );
                            HB_PUT_LE_UINT32( &msg[ 8 ], iResult );
                            HB_PUT_LE_UINT32( &msg[ 12 ], errFsCode );
-                           memset( msg + 12, '\0', NETIO_MSGLEN - 12 );
+                           memset( msg + 16, '\0', NETIO_MSGLEN - 16 );
                         }
                         if( pValue )
                            hb_itemRelease( pValue );
@@ -1202,8 +1324,11 @@ HB_FUNC( NETIO_SERVER )
                   nTimeout = 0;
                   llOffset = HB_GET_LE_INT64( &msgbuf[ 10 ] );
                }
-               if( size < 0 )
+               if( size < 0 || size > NETIO_MAX_MSG_SIZE )
+               {
                   errCode = NETIO_ERR_WRONG_PARAM;
+                  conn->stop = HB_TRUE;
+               }
                else
                {
                   if( size > ( long ) ( sizeof( buffer ) - NETIO_MSGLEN ) )
@@ -1242,8 +1367,11 @@ HB_FUNC( NETIO_SERVER )
                   nTimeout = 0;
                   llOffset = HB_GET_LE_INT64( &msgbuf[ 10 ] );
                }
-               if( size < 0 )
+               if( size < 0 || size > NETIO_MAX_MSG_SIZE )
+               {
                   errCode = NETIO_ERR_WRONG_PARAM;
+                  conn->stop = HB_TRUE;
+               }
                else
                {
                   if( size > ( long ) sizeof( buffer ) )
@@ -1290,7 +1418,7 @@ HB_FUNC( NETIO_SERVER )
                   HB_PUT_LE_UINT32( &msg[ 0 ], uiMsg );
                   HB_PUT_LE_UINT32( &msg[ 4 ], iResult );
                   HB_PUT_LE_UINT32( &msg[ 8 ], errFsCode );
-                  memset( msg + 12, '\0', NETIO_MSGLEN - 4 );
+                  memset( msg + 12, '\0', NETIO_MSGLEN - 12 );
                }
                else if( ! hb_fileLock( pFile, llOffset, llSize, uiFlags ) )
                   errCode = s_srvFsError();
@@ -1428,8 +1556,11 @@ HB_FUNC( NETIO_SERVER )
             case NETIO_FUNC:
             case NETIO_FUNCCTRL:
                size = HB_GET_LE_UINT32( &msgbuf[ 4 ] );
-               if( size < 2 )
+               if( size < 2 || size > NETIO_MAX_MSG_SIZE )
+               {
                   errCode = NETIO_ERR_WRONG_PARAM;
+                  conn->stop = HB_TRUE;
+               }
                else
                {
                   if( size > ( long ) sizeof( buffer ) )
@@ -1526,7 +1657,7 @@ HB_FUNC( NETIO_SERVER )
                               }
                               while( nSize > 0 && errCode == 0 )
                               {
-                                 pItem = hb_itemDeserialize( &data, &nSize );
+                                 pItem = hb_itemDeserializeSafe( &data, &nSize );
                                  if( ! pItem )
                                  {
                                     errCode = NETIO_ERR_WRONG_PARAM;

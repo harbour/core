@@ -337,7 +337,9 @@ static PHRB_BODY hb_hrbLoad( const char * szHrbBody, HB_SIZE nBodySize, HB_USHOR
       pHrbBody->pDynFunc = NULL;
       pHrbBody->pModuleSymbols = NULL;
       if( ! hb_hrbReadValue( szHrbBody, nBodySize, &nBodyOffset, &pHrbBody->ulSymbols ) ||
-          pHrbBody->ulSymbols == 0 )
+            pHrbBody->ulSymbols == 0 ||
+            pHrbBody->ulSymbols > 0xFFFF ||
+            pHrbBody->ulSymbols > ( nBodySize - nBodyOffset ) / 3 )
       {
          hb_hrbUnLoad( pHrbBody );
          hb_errRT_BASE( EG_CORRUPTION, 9996, NULL, HB_ERR_FUNCNAME, 0 );
@@ -372,14 +374,26 @@ static PHRB_BODY hb_hrbLoad( const char * szHrbBody, HB_SIZE nBodySize, HB_USHOR
 
       for( ul = 0; ul < pHrbBody->ulSymbols; ul++ )  /* Read symbols in .hrb */
       {
+         HB_BYTE bScope, bType;
+
          pSymRead[ ul ].szName = buffer;
          do
          {
             ch = *buffer++ = szHrbBody[ nBodyOffset++ ];
          }
          while( ch );
-         pSymRead[ ul ].scope.value = ( HB_BYTE ) szHrbBody[ nBodyOffset++ ];
-         pSymRead[ ul ].value.pCodeFunc = ( PHB_PCODEFUNC ) ( HB_PTRUINT ) szHrbBody[ nBodyOffset++ ];
+         bScope = ( HB_BYTE ) szHrbBody[ nBodyOffset++ ];
+         bType  = ( HB_BYTE ) szHrbBody[ nBodyOffset++ ];
+         if( bType > SYM_DEFERRED )
+         {
+            hb_xfree( pSymRead );
+            hb_hrbUnLoad( pHrbBody );
+            hb_errRT_BASE( EG_CORRUPTION, 9997, NULL, HB_ERR_FUNCNAME, 0 );
+            return NULL;
+         }
+         /* Strip internal-only runtime flags; the linker sets them below */
+         pSymRead[ ul ].scope.value = bScope & ~( HB_FS_PCODEFUNC | HB_FS_DEFERRED | HB_FS_LOCAL );
+         pSymRead[ ul ].value.pCodeFunc = ( PHB_PCODEFUNC ) ( HB_PTRUINT ) bType;
          pSymRead[ ul ].pDynSym = NULL;
 
          if( pHrbBody->lSymStart == -1 &&
@@ -391,7 +405,8 @@ static PHRB_BODY hb_hrbLoad( const char * szHrbBody, HB_SIZE nBodySize, HB_USHOR
       }
 
       /* Read number of functions */
-      if( ! hb_hrbReadValue( szHrbBody, nBodySize, &nBodyOffset, &pHrbBody->ulFuncs ) )
+      if( ! hb_hrbReadValue( szHrbBody, nBodySize, &nBodyOffset, &pHrbBody->ulFuncs ) ||
+            pHrbBody->ulFuncs > ( nBodySize - nBodyOffset ) / 5 )
       {
          hb_xfree( pSymRead );
          hb_hrbUnLoad( pHrbBody );
@@ -421,7 +436,7 @@ static PHRB_BODY hb_hrbLoad( const char * szHrbBody, HB_SIZE nBodySize, HB_USHOR
 
             nSize = ( HB_SIZE ) ulValue;
 
-            if( nBodyOffset + nSize > nBodySize )
+            if( nSize == 0 || nSize > nBodySize - nBodyOffset )
                break;
 
             /* Copy function body */
@@ -525,6 +540,28 @@ static PHRB_BODY hb_hrbLoad( const char * szHrbBody, HB_SIZE nBodySize, HB_USHOR
                         ( HB_USHORT ) pHrbBody->ulSymbols,
                         szFileName ? szFileName : "pcode.hrb", 0,
                         HB_TRUE, HB_FALSE, usBind == HB_HRB_BIND_OVERLOAD );
+
+         if( usBind == HB_HRB_BIND_OVERLOAD && pHrbBody->pModuleSymbols != NULL )
+         {
+            /* Harbour 3.2 hb_vmRegisterSymbols(..., fOverLoad=HB_TRUE) sets
+             * pDynSym->pSymbol = pSym on overloaded symbols but skips setting
+             * pSym->pDynSym = pDynSym, leaving pDynSym->pSymbol->pDynSym == NULL.
+             * Calling __objHasMsg() / hb_objGetMethod() on any symbol that is
+             * both an overloaded function and a class message (e.g. UGetHash)
+             * then SIGSEGVs dereferencing NULL+8. Repair the back-pointer here. */
+            PHB_SYMB pModSyms = pHrbBody->pModuleSymbols->pModuleSymbols;
+            for( ul = 0; ul < pHrbBody->ulSymbols; ul++ )
+            {
+               if( pModSyms[ ul ].pDynSym == NULL && pModSyms[ ul ].szName != NULL )
+               {
+                  pDynSym = hb_dynsymFind( pModSyms[ ul ].szName );
+                  if( pDynSym && pDynSym->pSymbol == &pModSyms[ ul ] )
+                  {
+                     pModSyms[ ul ].pDynSym = pDynSym;
+                  }
+               }
+            }
+         }
 
          if( pHrbBody->pModuleSymbols->pModuleSymbols != pSymRead )
          {

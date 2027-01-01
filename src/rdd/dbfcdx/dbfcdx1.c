@@ -2304,11 +2304,42 @@ static void hb_cdxPageLoad( LPCDXPAGE pPage )
    pPage->iKeys = HB_GET_LE_UINT16( pPage->node.intNode.nKeys );
    pPage->fChanged  = HB_FALSE;
 
+   if( pPage->Left == pPage->Page )
+      pPage->Left = CDX_DUMMYNODE;
+   if( pPage->Right == pPage->Page )
+      pPage->Right = CDX_DUMMYNODE;
+
    if( ( pPage->PageType & CDX_NODE_LEAF ) != 0 )
    {
+      HB_USHORT uiPoolSize = pPage->TagParent->pIndex->uiPageLen - CDX_EXT_HEADSIZE;
+
       pPage->RNBits     = pPage->node.extNode.recBits;
       pPage->DCBits     = pPage->node.extNode.dupBits;
       pPage->TCBits     = pPage->node.extNode.trlBits;
+      pPage->RNMask     = HB_GET_LE_UINT32( pPage->node.extNode.recMask );
+      pPage->ReqByte    = pPage->node.extNode.keyBytes;
+      pPage->iFree      = HB_GET_LE_UINT16( pPage->node.extNode.freeSpc );
+      pPage->bufKeyNum  = 0;
+
+      /* Validate on-disk leaf header fields against page bounds to prevent heap OOB/UB */
+      if( pPage->RNBits > 32 || pPage->DCBits > 16 || pPage->TCBits > 16 ||
+          pPage->ReqByte == 0 || pPage->ReqByte > 8 ||
+          pPage->iFree < 0 || pPage->iFree > ( int ) uiPoolSize ||
+          ( HB_ULONG ) pPage->iKeys * ( HB_ULONG ) pPage->ReqByte > ( HB_ULONG ) uiPoolSize )
+      {
+         pPage->iKeys = 0;
+         pPage->iFree = uiPoolSize;
+         pPage->RNBits = 24;
+         pPage->DCBits = 4;
+         pPage->TCBits = 4;
+         pPage->DCMask = 0x0F;
+         pPage->TCMask = 0x0F;
+         pPage->ReqByte = 4;
+         hb_cdxErrorRT( pPage->TagParent->pIndex->pArea, EG_CORRUPTION, EDBF_CORRUPT,
+                        pPage->TagParent->pIndex->szFileName, 0, 0, NULL );
+         return;
+      }
+
       if( pPage->DCBits <= 8 )
       {
          pPage->DCMask = pPage->node.extNode.dupMask;
@@ -2319,10 +2350,6 @@ static void hb_cdxPageLoad( LPCDXPAGE pPage )
          pPage->DCMask = ( HB_USHORT ) HB_CDXBITMASK( pPage->DCBits );
          pPage->TCMask = ( HB_USHORT ) HB_CDXBITMASK( pPage->TCBits );
       }
-      pPage->RNMask     = HB_GET_LE_UINT32( pPage->node.extNode.recMask );
-      pPage->ReqByte    = pPage->node.extNode.keyBytes;
-      pPage->iFree      = HB_GET_LE_UINT16( pPage->node.extNode.freeSpc );
-      pPage->bufKeyNum  = 0;
 #if 0
       if( ! pPage->pKeyBuf )
       {
@@ -2331,6 +2358,13 @@ static void hb_cdxPageLoad( LPCDXPAGE pPage )
          pPage->pKeyBuf = pKeyBuf;
       }
 #endif
+   }
+   else if( pPage->iKeys > pPage->TagParent->MaxKeys )
+   {
+      pPage->iKeys = 0;
+      hb_cdxErrorRT( pPage->TagParent->pIndex->pArea, EG_CORRUPTION, EDBF_CORRUPT,
+                     pPage->TagParent->pIndex->szFileName, 0, 0, NULL );
+      return;
    }
 #ifdef HB_CDX_DBGCODE_EXT
    hb_cdxPageCheckKeys( pPage );
@@ -3522,6 +3556,88 @@ static HB_BOOL hb_cdxSetPageSize( LPCDXINDEX pIndex, HB_BOOL fLargeFile,
    return HB_FALSE;
 }
 
+/* Validate an on-disk CDX index/FOR expression before macro-compiling it.
+ * Blocks zero-click RCE (arbitrary function calls, macros '&', codeblocks '{|',
+ * assignments ':=', object method sends ':') while allowing standard Clipper/
+ * Harbour pure index functions and field expressions.
+ */
+static HB_BOOL hb_cdxIsSafeIndexExpr( const char * szExpr )
+{
+   static const char * const s_szSafeFuncs[] = {
+      "UPPER", "LOWER", "DTOS", "DTOC", "STR", "STRZERO", "PADL", "PADR", "PADC",
+      "LEFT", "RIGHT", "SUBSTR", "ALLTRIM", "LTRIM", "RTRIM", "TRIM", "VAL",
+      "DESCEND", "DELETED", "RECNO", "EMPTY", "IIF", "IF", "LEN", "AT", "RAT",
+      "SPACE", "STOD", "CTOD", "YEAR", "MONTH", "DAY", "TTOC", "TTOS",
+      "HB_TTOC", "HB_TTOS", "HB_STRTOUTF8", "TRANSFORM", "CHR", "ASC",
+      "ABS", "INT", "ROUND", "SOUNDEX", "REPLICATE", "STRTRAN", "STUFF",
+      "MIN", "MAX", "FIELDGET", "ORDKEYVAL", "ORDKEYNO", "ISDIGIT", "ISALPHA",
+      "ISUPPER", "ISLOWER", "PROPER", "SX_KEYDATA", NULL
+   };
+   const char * p = szExpr;
+   char cQuote = '\0';
+
+   if( ! szExpr || ! *szExpr )
+      return HB_FALSE;
+
+   while( *p )
+   {
+      unsigned char ch = ( unsigned char ) *p;
+
+      if( cQuote )
+      {
+         if( ch == ( unsigned char ) cQuote )
+            cQuote = '\0';
+         p++;
+         continue;
+      }
+      if( ch == '"' || ch == '\'' )
+      {
+         cQuote = ( char ) ch;
+         p++;
+         continue;
+      }
+      /* Block macro expansion, codeblocks, object sends, assignment, statement chains */
+      if( ch == '&' || ch == '{' || ch == '}' || ch == ';' || ch == ':' )
+         return HB_FALSE;
+
+      if( HB_ISFIRSTIDCHAR( ch ) )
+      {
+         char szId[ 65 ];
+         int iLen = 0;
+         const char * q;
+
+         while( *p && HB_ISNEXTIDCHAR( ( unsigned char ) *p ) )
+         {
+            if( iLen < 64 )
+               szId[ iLen++ ] = ( char ) HB_TOUPPER( ( unsigned char ) *p );
+            p++;
+         }
+         szId[ iLen ] = '\0';
+         q = p;
+         while( *q == ' ' || *q == '\t' )
+            q++;
+         if( *q == '(' )
+         {
+            HB_BOOL fAllowed = HB_FALSE;
+            int i;
+            for( i = 0; s_szSafeFuncs[ i ] != NULL; i++ )
+            {
+               if( strcmp( szId, s_szSafeFuncs[ i ] ) == 0 )
+               {
+                  fAllowed = HB_TRUE;
+                  break;
+               }
+            }
+            if( ! fAllowed )
+               return HB_FALSE;
+         }
+         continue;
+      }
+      p++;
+   }
+   return cQuote == '\0';
+}
+
 /*
  * Read a tag definition from the index file
  */
@@ -3571,8 +3687,9 @@ static void hb_cdxTagLoad( LPCDXTAG pTag )
        uiKeyLen + uiForLen > CDX_HEADEREXPLEN ||
        uiForPos + uiForLen > CDX_HEADEREXPLEN ||
        uiKeyPos + uiKeyLen > CDX_HEADEREXPLEN ||
-       ( uiKeyPos < uiForPos ? ( uiKeyPos + uiKeyLen > uiForPos && tagHeader.keyExpPool[ uiForPos ] ) :
-                               ( uiForPos + uiForLen > uiKeyPos && tagHeader.keyExpPool[ uiForPos ] ) ) )
+       ( uiForPos < CDX_HEADEREXPLEN &&
+         ( uiKeyPos < uiForPos ? ( uiKeyPos + uiKeyLen > uiForPos && tagHeader.keyExpPool[ uiForPos ] ) :
+                                 ( uiForPos + uiForLen > uiKeyPos && tagHeader.keyExpPool[ uiForPos ] ) ) ) )
    {
       pTag->RootBlock = 0; /* To force RT error - index corrupted */
       return;
@@ -3581,13 +3698,21 @@ static void hb_cdxTagLoad( LPCDXTAG pTag )
    /* some wrong RDDs do not set expression length this is workaround for them */
    if( uiKeyPos == 0 && uiKeyLen != 0 && uiForPos == 0 && uiForLen != 0 )
       uiForPos = uiKeyLen;
+   if( uiKeyPos > CDX_HEADEREXPLEN )
+      uiKeyPos = CDX_HEADEREXPLEN;
+   if( uiForPos > CDX_HEADEREXPLEN )
+      uiForPos = CDX_HEADEREXPLEN;
    if( ! uiKeyLen )
       uiKeyLen = ( uiForPos >= uiKeyPos ? uiForPos : CDX_HEADEREXPLEN ) - uiKeyPos;
    if( ! uiForLen )
       uiForLen = ( uiForPos <= uiKeyPos ? uiKeyPos : CDX_HEADEREXPLEN ) - uiForPos;
+   if( uiKeyLen > CDX_HEADEREXPLEN - uiKeyPos )
+      uiKeyLen = CDX_HEADEREXPLEN - uiKeyPos;
+   if( uiForLen > CDX_HEADEREXPLEN - uiForPos )
+      uiForLen = CDX_HEADEREXPLEN - uiForPos;
 
    pTag->KeyExpr   = ( char * ) hb_xgrab( uiKeyLen + 1 );
-   hb_strncpyTrim( pTag->KeyExpr, ( const char * ) tagHeader.keyExpPool, uiKeyLen );
+   hb_strncpyTrim( pTag->KeyExpr, ( const char * ) tagHeader.keyExpPool + uiKeyPos, uiKeyLen );
 
    pTag->uiLen     = HB_GET_LE_UINT16( tagHeader.keySize );
    pTag->MaxKeys   = ( pTag->pIndex->uiPageLen - CDX_INT_HEADSIZE ) / ( pTag->uiLen + 8 );
@@ -3623,7 +3748,8 @@ static void hb_cdxTagLoad( LPCDXTAG pTag )
    if( pTag->OptFlags & CDX_TYPE_STRUCTURE )
       return;
 
-   if( ! *pTag->KeyExpr || SELF_COMPILE( &pTag->pIndex->pArea->dbfarea.area, pTag->KeyExpr ) == HB_FAILURE )
+   if( ! *pTag->KeyExpr || ! hb_cdxIsSafeIndexExpr( pTag->KeyExpr ) ||
+       SELF_COMPILE( &pTag->pIndex->pArea->dbfarea.area, pTag->KeyExpr ) == HB_FAILURE )
    {
       pTag->RootBlock = 0; /* To force RT error - index corrupted */
       return;
@@ -3646,12 +3772,13 @@ static void hb_cdxTagLoad( LPCDXTAG pTag )
                                        pTag->KeyExpr );
 
    /* Check if there is a FOR expression: pTag->OptFlags & CDX_TYPE_FORFILTER */
-   if( tagHeader.keyExpPool[ uiForPos ] != 0 )
+   if( uiForPos < CDX_HEADEREXPLEN && tagHeader.keyExpPool[ uiForPos ] != 0 )
    {
       pTag->ForExpr = ( char * ) hb_xgrab( uiForLen + 1 );
       hb_strncpyTrim( pTag->ForExpr, ( const char * ) tagHeader.keyExpPool +
                       uiForPos, uiForLen );
-      if( SELF_COMPILE( &pTag->pIndex->pArea->dbfarea.area, pTag->ForExpr ) == HB_FAILURE )
+      if( ! hb_cdxIsSafeIndexExpr( pTag->ForExpr ) ||
+          SELF_COMPILE( &pTag->pIndex->pArea->dbfarea.area, pTag->ForExpr ) == HB_FAILURE )
          pTag->RootBlock = 0;  /* To force RT error - index corrupted */
       else
       {
