@@ -7,6 +7,10 @@
    Entries may not always be in chronological/commit order.
    See license at the end of file. */
 
+2027-01-01 12:45 UTC+0200 Aleksander Czajczynski (hb fki.pl)
+  * .github/workflows/windows-ci.yml
+    ! MSYS2 moved a whole bunch of packages to UCRT-only spec
+
 2027-01-01 12:26 UTC+0100 Aleksander Czajczynski (hb fki.pl)
   * contrib/hbzebra/pdf417.c
     ! bunch of PDF417 barcode fixes found during testing:
