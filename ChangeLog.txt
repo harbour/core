@@ -7,6 +7,33 @@
    Entries may not always be in chronological/commit order.
    See license at the end of file. */
 
+2027-01-01 14:02 UTC+0100 Aleksander Czajczynski (hb fki.pl)
+  + contrib/hbxorio/hbxorio.hbc
+  + contrib/hbxorio/hbxorio.hbp
+  + contrib/hbxorio/hbxorio.hbx
+  + contrib/hbxorio/xorio.c
+  + contrib/hbxorio/tests/*.prg
+  * contrib/hbplist.txt
+    + added HBXORIO library - file IO driver which encodes data with
+      simple XOR, based on code by Francesco Perillo.
+      It can be used with any code using Harbour FILE IO API, i.e.
+      native RDDs or SQLite with VFS "harbour":
+         USE xor:/data/clients.dbf
+      The key can be set in file name:
+         "xor:<file>"     - default key: 42
+         "xor<n>:<file>"  - constant key: 1 - 255
+         "xor0:<file>"    - key depends on position in the file
+      or for already open file:
+         hb_vfConfig( pFile, HB_VF_PORT, <n> ) --> <nOldKey>
+      Keep in mind data which already exists in the file is not encoded
+      again when the key is changed. 
+      Use hb_vfCopyFile( "xor1:<file1>", "xor2:<file2>" ) for recoding.
+
+      NOTE: it's only obfuscation for tests or to hide file contents
+            from casual viewers, opening .dbf in Excel, etc. It does
+            not give any cryptographic protection, do not use it for
+            sensitive data of any kind.
+
 2027-01-01 12:45 UTC+0200 Aleksander Czajczynski (hb fki.pl)
   * .github/workflows/windows-ci.yml
     ! MSYS2 moved a whole bunch of packages to UCRT-only spec

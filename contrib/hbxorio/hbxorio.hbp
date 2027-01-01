@@ -1,0 +1,11 @@
+-hblib
+-inc
+
+-o${hb_name}
+
+-w3 -es2
+
+xorio.c
+
+${hb_name}.hbx
+

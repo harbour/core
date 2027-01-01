@@ -53,6 +53,7 @@ hbtest/hbtest.hbp
 hbunix/hbunix.hbp
 hbwin/hbwin.hbp
 hbxdiff/hbxdiff.hbp              # uses: libxdiff (locally hosted)
+hbxorio/hbxorio.hbp
 hbxpp/hbxpp.hbp
 hbzebra/hbzebra.hbp
 hbziparc/hbziparc.hbp
