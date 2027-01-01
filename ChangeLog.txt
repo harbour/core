@@ -7,6 +7,15 @@
    Entries may not always be in chronological/commit order.
    See license at the end of file. */
 
+2027-01-01 17:15 UTC+0100 Aleksander Czajczynski (hb fki.pl)
+  * contrib/hbsqlit3/hbvfs.c
+    ! silence BCC warnings by making the code more verbose
+      W8072 . 192: Suspicious pointer arithmetic in function s_memResize
+      W8072 . 219: Suspicious pointer arithmetic in function s_memRead
+      W8084 . 245: Suggest parentheses to clarify precedence in function
+                   s_memWrite
+      W8072 . 266: Suspicious pointer arithmetic in function s_memWrite
+
 2027-01-01 16:32 UTC+0100 Aleksander Czajczynski (hb fki.pl)
   + contrib/hbsqlit3/hbsqlvfs.h
   * contrib/hbsqlit3/hbsqlit3.hbp

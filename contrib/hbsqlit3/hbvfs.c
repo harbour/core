@@ -188,9 +188,13 @@ static void s_memResize( PHB_SQLVFS_FILE pFile, sqlite3_int64 nSize )
       sqlite3_free( pFile->pChunks );
       pFile->pChunks = NULL;
    }
-   else if( nSize < pFile->nSize && nSize % HB_SQLVFS_CHUNK != 0 )
-      memset( pFile->pChunks[ iChunks - 1 ] + nSize % HB_SQLVFS_CHUNK, 0,
-              HB_SQLVFS_CHUNK - ( size_t ) ( nSize % HB_SQLVFS_CHUNK ) );
+   else if( nSize < pFile->nSize )
+   {
+      int iPos = ( int ) ( nSize % HB_SQLVFS_CHUNK );
+
+      if( iPos != 0 )
+         memset( pFile->pChunks[ iChunks - 1 ] + iPos, 0, HB_SQLVFS_CHUNK - iPos );
+   }
    if( nSize < pFile->nSize )
       pFile->nSize = nSize;
 }
@@ -216,7 +220,7 @@ static int s_memRead( sqlite3_file * pSqlFile, void * pBuffer, int iAmt, sqlite3
          iLen = iAmt;
       if( iLen > pFile->nSize - nOffset )
          iLen = ( int ) ( pFile->nSize - nOffset );
-      memcpy( pDst, pFile->pChunks[ nOffset / HB_SQLVFS_CHUNK ] + iPos, iLen );
+      memcpy( pDst, pFile->pChunks[ ( int ) ( nOffset / HB_SQLVFS_CHUNK ) ] + iPos, iLen );
       pDst += iLen;
       nOffset += iLen;
       iAmt -= iLen;
@@ -238,11 +242,12 @@ static int s_memWrite( sqlite3_file * pSqlFile, const void * pBuffer, int iAmt, 
    if( iChunks > pFile->iChunks )
    {
       /* pointer table size is always rounded to 256 items */
-      if( pFile->pChunks == NULL ||
-          ( ( iChunks + 255 ) >> 8 ) != ( ( pFile->iChunks + 255 ) >> 8 ) )
+      int iBlocks = ( iChunks + 255 ) / 256;
+
+      if( pFile->pChunks == NULL || iBlocks != ( pFile->iChunks + 255 ) / 256 )
       {
          char ** pChunks = ( char ** ) sqlite3_realloc( pFile->pChunks,
-                     ( int ) ( ( ( iChunks + 255 ) >> 8 << 8 ) * sizeof( char * ) ) );
+                                                        iBlocks * 256 * ( int ) sizeof( char * ) );
          if( pChunks == NULL )
             return SQLITE_IOERR_NOMEM;
          pFile->pChunks = pChunks;
@@ -263,7 +268,7 @@ static int s_memWrite( sqlite3_file * pSqlFile, const void * pBuffer, int iAmt, 
 
       if( iLen > iAmt )
          iLen = iAmt;
-      memcpy( pFile->pChunks[ nOffset / HB_SQLVFS_CHUNK ] + iPos, pSrc, iLen );
+      memcpy( pFile->pChunks[ ( int ) ( nOffset / HB_SQLVFS_CHUNK ) ] + iPos, pSrc, iLen );
       pSrc += iLen;
       nOffset += iLen;
       iAmt -= iLen;
