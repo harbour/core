@@ -313,7 +313,8 @@ const char * hb_itemGetStrUTF8( PHB_ITEM pItem, void ** phString, HB_SIZE * pnLe
       if( pnLen )
          *pnLen = nLen;
 
-      if( nLen != pItem->item.asString.length )
+      if( nLen != pItem->item.asString.length ||
+         ( HB_CDP_ISCUSTOM( cdp ) && ! HB_CDP_ISUTF8( cdp ) ) )
       {
          char * pszUtf8 = ( char * ) hb_xgrab( nLen + 1 );
          hb_cdpStrToUTF8( cdp,

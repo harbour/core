@@ -82,6 +82,8 @@
 #define MAX_ROW_COUNT       90
 #define MAX_CODEWORD_COUNT  928
 
+#define NUMERIC_GROUP_LEN   18  /* PDF417 allows up to 44 */
+
 
 static const short s_code[ 3 ][ 929 ] = {
    {
@@ -707,10 +709,22 @@ static int _pdf417_punctno( char ch  )
    return -1;
 }
 
+/* Multiplies big-endian base 900 number stored in pCW[ 0 .. iLen - 1 ] by iMul
+   and adds iAdd. Intermediate values do not exceed 899 * iMul + iMul - 1, i.e.,
+   230399 for iMul = 256, so 32-bit integer arithmetics is enough */
+static void _pdf417_base900_muladd( int * pCW, int iLen, int iMul, int iAdd )
+{
+   while( --iLen >= 0 )
+   {
+      iAdd += pCW[ iLen ] * iMul;
+      pCW[ iLen ] = iAdd % 900;
+      iAdd /= 900;
+   }
+}
+
 static int _pdf417_encode_byte( const char * szCode, int iLen, int * pCW, int iPos )
 {
-   HB_LONGLONG  ill;
-   int  i;
+   int  i, j;
 
    HB_TRACE( HB_TR_DEBUG, ( "encode byte len=%d", iLen ) );
    if( iLen == 0 )
@@ -729,29 +743,14 @@ static int _pdf417_encode_byte( const char * szCode, int iLen, int * pCW, int iP
    {
       if( iLen - i >= 6 )
       {
-         ill =  ( unsigned char ) szCode[ i++ ];
-         ill <<= 8;
-         ill += ( unsigned char ) szCode[ i++ ];
-         ill <<= 8;
-         ill += ( unsigned char ) szCode[ i++ ];
-         ill <<= 8;
-         ill += ( unsigned char ) szCode[ i++ ];
-         ill <<= 8;
-         ill += ( unsigned char ) szCode[ i++ ];
-         ill <<= 8;
-         ill += ( unsigned char ) szCode[ i++ ];
-
          if( iPos + 5 > MAX_CODEWORD_COUNT )
             return -1;
 
-         pCW[ iPos + 4 ] = ill % 900;
-         ill /= 900;
-         pCW[ iPos + 3 ] = ill % 900;
-         ill /= 900;
-         pCW[ iPos + 2 ] = ill % 900;
-         ill /= 900;
-         pCW[ iPos + 1 ] = ill % 900;
-         pCW[ iPos     ] = ( int ) ( ill / 900 );
+         /* Convert 6 base 256 digits to 5 base 900 digits */
+         for( j = 0; j < 5; j++ )
+            pCW[ iPos + j ] = 0;
+         for( j = 0; j < 6; j++ )
+            _pdf417_base900_muladd( pCW + iPos, 5, 256, ( unsigned char ) szCode[ i++ ] );
          iPos += 5;
       }
       else
@@ -1013,9 +1012,8 @@ static int _pdf417_encode_text( const char * szCode, int iLen, int * pCW, int iP
 
 static int _pdf417_encode_numeric( const char * szCode, int iLen, int * pCW, int iPos )
 {
-   /* Some very long integer (147-bit) arithmetics should be implemented to encode
-      digits in an effective way. I use more simple way and encode digits in groups
-      not longer that 18 digits. 64-bit integer arithmetics do this job */
+   /* Digits are converted directly to base 900, so no long integer arithmetics
+      is required. Digits are encoded in groups of NUMERIC_GROUP_LEN */
 
    int i, j;
 
@@ -1026,28 +1024,23 @@ static int _pdf417_encode_numeric( const char * szCode, int iLen, int * pCW, int
    i = 0;
    while( i < iLen )
    {
-      HB_LONGLONG ill;
-      int k = iLen - i;
-      if( k > 18 )
-         k = 18;
+      int iCW, k = iLen - i;
+      if( k > NUMERIC_GROUP_LEN )
+         k = NUMERIC_GROUP_LEN;
 
       if( iPos + 1 + k / 3 + 1 > MAX_CODEWORD_COUNT )
          return -1;
 
       pCW[ iPos++ ] = LATCH_NUMERIC;
-      ill = 1;
+
+      /* The number being encoded is digits prefixed with 1 */
+      iCW = k / 3 + 1;
+      for( j = 0; j < iCW - 1; j++ )
+         pCW[ iPos + j ] = 0;
+      pCW[ iPos + iCW - 1 ] = 1;
       for( j = 0; j < k; j++ )
-      {
-         ill *= 10;
-         ill += szCode[ i++ ] - '0';
-      }
-      k = k / 3 + 1;
-      for( j = k - 1; j >= 0; j-- )
-      {
-         pCW[ iPos + j ] = ill % 900;
-         ill /= 900;
-      }
-      iPos += k;
+         _pdf417_base900_muladd( pCW + iPos, iCW, 10, szCode[ i++ ] - '0' );
+      iPos += iCW;
    }
    return iPos;
 }

@@ -586,6 +586,9 @@ HB_FUNC( NETIO_LISTEN )
       sd = hb_socketOpen( HB_SOCKET_PF_INET, HB_SOCKET_PT_STREAM, 0 );
       if( sd != HB_NO_SOCKET )
       {
+#if ! defined( HB_OS_WIN )
+         hb_socketSetReuseAddr( sd, HB_TRUE );
+#endif
          if( hb_socketBind( sd, pSockAddr, uiLen ) != 0 ||
              hb_socketListen( sd, 10 ) != 0 )
          {

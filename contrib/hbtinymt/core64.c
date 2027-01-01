@@ -60,6 +60,7 @@ static HB_TSD_NEW( s_tinymtData, sizeof( HB_TINYMTDATA ), NULL, NULL );
 /* Syntax: HB_TINYMT64_INIT( <nVector1>, <nVector2>, <nVector3>, [<nSeed>] ) -> <lSuccess> */
 HB_FUNC( TINYMT64_INIT )
 {
+#if defined( HB_U64_MAX )
    if( hb_pcount() >= 3 && HB_ISNUM( 1 ) && HB_ISNUM( 2 ) && HB_ISNUM( 3 ) )
    {
       PHB_TINYMTDATA tinymtData = ( PHB_TINYMTDATA ) hb_stackGetTSD( &s_tinymtData );
@@ -75,12 +76,14 @@ HB_FUNC( TINYMT64_INIT )
       hb_retl( HB_TRUE );
    }
    else
+#endif
       hb_retl( HB_FALSE );
 }
 
 /* Syntax: HB_TINYMT64_INIT_BY_ARRAY( { <nVector1>, <nVector2>, <nVector3> }, [<nSeed>], [<nKeyLength>] ) -> <lSuccess> */
 HB_FUNC( TINYMT64_INIT_BY_ARRAY )
 {
+#if defined( HB_U64_MAX )
    PHB_ITEM pArray = hb_param( 1, HB_IT_ARRAY );
 
    if( pArray && hb_arrayLen( pArray ) == 3 )
@@ -100,47 +103,72 @@ HB_FUNC( TINYMT64_INIT_BY_ARRAY )
       hb_retl( HB_TRUE );
    }
    else
+#endif
       hb_retl( HB_FALSE );
 }
 
 HB_FUNC( TINYMT64_GENERATE_UINT64 )
 {
+#if defined( HB_U64_MAX )
    PHB_TINYMTDATA tinymtData = ( PHB_TINYMTDATA ) hb_stackGetTSD( &s_tinymtData );
 
    hb_retnint( tinymt64_generate_uint64( &tinymtData->tinymt ) );
+#else
+   hb_ret();
+#endif
 }
 
 HB_FUNC( TINYMT64_GENERATE_DOUBLE )
 {
+#if defined( HB_U64_MAX )
    PHB_TINYMTDATA tinymtData = ( PHB_TINYMTDATA ) hb_stackGetTSD( &s_tinymtData );
 
    hb_retnd( tinymt64_generate_double( &tinymtData->tinymt ) );
+#else
+   hb_ret();
+#endif
 }
 
 HB_FUNC( TINYMT64_GENERATE_DOUBLE01 )
 {
+#if defined( HB_U64_MAX )
    PHB_TINYMTDATA tinymtData = ( PHB_TINYMTDATA ) hb_stackGetTSD( &s_tinymtData );
 
    hb_retnd( tinymt64_generate_double01( &tinymtData->tinymt ) );
+#else
+   hb_ret();
+#endif
 }
 
 HB_FUNC( TINYMT64_GENERATE_DOUBLE12 )
 {
+#if defined( HB_U64_MAX )
    PHB_TINYMTDATA tinymtData = ( PHB_TINYMTDATA ) hb_stackGetTSD( &s_tinymtData );
 
    hb_retnd( tinymt64_generate_double12( &tinymtData->tinymt ) );
+#else
+   hb_ret();
+#endif
 }
 
 HB_FUNC( TINYMT64_GENERATE_DOUBLEOC )
 {
+#if defined( HB_U64_MAX )
    PHB_TINYMTDATA tinymtData = ( PHB_TINYMTDATA ) hb_stackGetTSD( &s_tinymtData );
 
    hb_retnd( tinymt64_generate_doubleOC( &tinymtData->tinymt ) );
+#else
+   hb_ret();
+#endif
 }
 
 HB_FUNC( TINYMT64_GENERATE_DOUBLEOO )
 {
+#if defined( HB_U64_MAX )
    PHB_TINYMTDATA tinymtData = ( PHB_TINYMTDATA ) hb_stackGetTSD( &s_tinymtData );
 
    hb_retnd( tinymt64_generate_doubleOO( &tinymtData->tinymt ) );
+#else
+   hb_ret();
+#endif
 }

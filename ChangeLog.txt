@@ -7,6 +7,29 @@
    Entries may not always be in chronological/commit order.
    See license at the end of file. */
 
+2027-01-01 11:47 UTC+0100 Aleksander Czajczynski (hb fki.pl)
+  * src/vm/strapi.c
+    ! fixed hb_itemGetStrUTF8() for multibyte codepages like BIG5 or GBK.
+      Strings were returned without conversion if their UTF-8 version had
+      the same length, i.e. Greek alpha (U+03B1) in BIG5 or Cyrillic
+      Zhe (U+0416) in GBK, which use 2 bytes in both encodings.
+
+  * contrib/hbnetio/netiosrv.c
+    * let NETIO server listen socket declare SO_REUSEADDR on non Windows,
+      notification and patch by Lorenzo Fiorini - can fix the possibility
+      to restart the service in expected fashion on *nix
+
+  * contrib/hbtinymt/core64.c
+  * contrib/hbtinymt/hbtinymt.hbp
+  * contrib/hbtinymt/hbtinymt.hbx
+    * tiny64_*() functions will now compile to no-op stubs on pure 32-bit
+      platforms to cover up linking issues (and just have a standard .hbx)
+
+  * contrib/hbzebra/hbzebra.hbp
+  * contrib/hbzebra/hbzebra.hbx
+  * contrib/hbzebra/pdf417.c
+    * changed arithmethics implementation to stay within 32-bits
+
 2026-12-28 00:28 UTC+0100 Aleksander Czajczynski (hb fki.pl)
   * package/winuni/RELNOTES.txt
   * package/RELEASE-3.2.0.txt
