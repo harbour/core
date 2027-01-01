@@ -22,6 +22,7 @@
 #endif
 
 DYNAMIC hb_sqlite3_errstr_short
+DYNAMIC hb_sqlite3_vfs_register
 DYNAMIC hdbcSQLTConnection
 DYNAMIC hdbcSQLTDatabaseMetaData
 DYNAMIC hdbcSQLTPreparedStatement

@@ -7,6 +7,35 @@
    Entries may not always be in chronological/commit order.
    See license at the end of file. */
 
+2027-01-01 16:32 UTC+0100 Aleksander Czajczynski (hb fki.pl)
+  + contrib/hbsqlit3/hbsqlvfs.h
+  * contrib/hbsqlit3/hbsqlit3.hbp
+  * contrib/hbsqlit3/hbsqlit3.hbx
+  + contrib/hbsqlit3/hbvfs.c
+  * contrib/tests/hbmk.hbm
+  + contrib/tests/*.prg
+    + added SQLite VFS "harbour" using Harbour VF IO API and function
+      to register it: hb_sqlite3_vfs_register( [<lDefault>] ) --> <nResult>
+      Might be used to open (or partially import) a remote database with
+      NETIO, protect the SQLite database with custom encryption layer common
+      also for .dbf files. Using as default might be not recommended if
+      mainly plain local SQLite files are accessed.
+
+  * contrib/hbsqlit3/core.c
+    + added optional 3-rd parameter with VFS name to sqlite3_open_v2()
+    * file names used with VFS "harbour" are passed to SQLite in UTF-8 and
+      converted back to HVM codepage before calling hb_file*() functions
+
+  * contrib/sddsqlt3/core.c
+  + contrib/tests/*.prg
+    + added optional 3-rd item with SQLite VFS name to connection array:
+      rddInfo( RDDI_CONNECT, { "SQLITE3", <cDatabase>, [ <cVFS> ] } )
+      To use VFS in SDD application must also link hbsqlit3(.hbc),
+      and call hb_sqlite3_vfs_register() on init.
+
+  * .github/workflows/windows-ci.yml
+    ! MSYS2 moved also cairo pkg to UCRT-only spec
+
 2027-01-01 14:02 UTC+0100 Aleksander Czajczynski (hb fki.pl)
   + contrib/hbxorio/hbxorio.hbc
   + contrib/hbxorio/hbxorio.hbp

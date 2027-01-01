@@ -315,12 +315,17 @@ static HB_ERRCODE sqlite3Connect( SQLDDCONNECTION * pConnection, PHB_ITEM pItem 
 {
    sqlite3 * db = NULL;
    void *    hConn;
+   void *    hVfs;
+   /* optional VFS name: { "SQLITE3", cDatabase, [ cVFS ] } */
+   const char * pszVfs = S_HB_ARRAYGETSTR( pItem, 3, &hVfs, NULL );
    int       iFlags = SQLITE_OPEN_READWRITE | SQLITE_OPEN_CREATE |
                       ( pConnection->fThreadScope ? SQLITE_OPEN_NOMUTEX
                                                   : SQLITE_OPEN_FULLMUTEX );
-   int       iRet   = sqlite3_open_v2( S_HB_ARRAYGETSTR( pItem, 2, &hConn, NULL ), &db, iFlags, NULL );
+   int       iRet   = sqlite3_open_v2( S_HB_ARRAYGETSTR( pItem, 2, &hConn, NULL ), &db, iFlags,
+                                     pszVfs && *pszVfs ? pszVfs : NULL );
 
    hb_strfree( hConn );
+   hb_strfree( hVfs );
 
    if( iRet == SQLITE_OK )
    {

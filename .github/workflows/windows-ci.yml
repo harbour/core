@@ -90,7 +90,6 @@ jobs:
             mingw-w64-${{ env.msys_cpu }}-bzip2
             mingw-w64-${{ env.msys_cpu }}-curl
             mingw-w64-${{ env.msys_cpu }}-openssl
-            mingw-w64-${{ env.msys_cpu }}-cairo
             openssl-devel
 
       - name: 'Add packages available with UCRT only'
@@ -99,6 +98,7 @@ jobs:
         run: >
             pacman -S --noconfirm
             mingw-w64-${{ env.msys_cpu }}-allegro
+            mingw-w64-${{ env.msys_cpu }}-cairo
             mingw-w64-${{ env.msys_cpu }}-firebird
             mingw-w64-${{ env.msys_cpu }}-freeimage
             mingw-w64-${{ env.msys_cpu }}-ghostscript

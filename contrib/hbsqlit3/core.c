@@ -54,6 +54,8 @@
 #include "hbapistr.h"
 #include "hbstack.h"
 
+#include "hbsqlvfs.h"
+
 /* FIXME: verify the exact SQLITE3 version */
 #if SQLITE_VERSION_NUMBER <= 3004001
 #define sqlite3_int64                       HB_LONGLONG
@@ -745,16 +747,49 @@ HB_FUNC( SQLITE3_TEMP_DIRECTORY )
 
    sqlite3_open( cDatabace, lCreateIfNotExist ) --> return pointer to Db
                                                     or NIL if error occurs
-   sqlite3_open_v2( cDatabace, nOpenMode )      --> return pHbSqlite3 or NIL
+   sqlite3_open_v2( cDatabace, nOpenMode, [cVfsName] )
+                                                --> return pHbSqlite3 or NIL
  */
+
+#if SQLITE_VERSION_NUMBER >= 3005000
+/* native VFSes use the name returned by hb_fsNameConv() but the one which
+ * redirects IO to hb_file*() functions makes such conversion itself and
+ * needs UTF-8 names like in all other SQLite functions
+ */
+static int s_openDB( const char * pszName, void ** phString, char ** pszFree,
+                     sqlite3 ** pDb, int iFlags, const char * pszVfs )
+{
+   *phString = NULL;
+   *pszFree = NULL;
+   if( hb_sqlite3_vfsIsHarbour( pszName, iFlags, pszVfs ) )
+      pszName = hb_parstr_utf8( 1, phString, NULL );
+   else
+      pszName = hb_fsNameConv( pszName, pszFree );
+
+   return sqlite3_open_v2( pszName, pDb, iFlags, pszVfs );
+}
+#endif
 
 HB_FUNC( SQLITE3_OPEN )
 {
    sqlite3 *    db;
    char *       pszFree;
+   void *       hName = NULL;
    const char * pszdbName = hb_fsNameConv( hb_parcx( 1 ), &pszFree );
+   HB_BOOL      fExists;
 
-   if( hb_fsFileExists( pszdbName ) || hb_parl( 2 ) )
+   /* "harbour" can be set as default VFS */
+   if( hb_sqlite3_vfsIsHarbour( pszdbName, 0, NULL ) )
+   {
+      fExists = hb_fileExists( hb_parcx( 1 ), NULL );
+      pszdbName = hb_parstr_utf8( 1, &hName, NULL );
+      if( pszdbName == NULL )
+         pszdbName = "";
+   }
+   else
+      fExists = hb_fsFileExists( pszdbName );
+
+   if( fExists || hb_parl( 2 ) )
    {
       if( sqlite3_open( pszdbName, &db ) == SQLITE_OK )
       {
@@ -778,6 +813,7 @@ HB_FUNC( SQLITE3_OPEN )
       hb_retptr( NULL );
    }
 
+   hb_strfree( hName );
    if( pszFree )
       hb_xfree( pszFree );
 }
@@ -787,9 +823,9 @@ HB_FUNC( SQLITE3_OPEN_V2 )
 #if SQLITE_VERSION_NUMBER >= 3005000
    sqlite3 *    db;
    char *       pszFree;
-   const char * pszdbName = hb_fsNameConv( hb_parcx( 1 ), &pszFree );
+   void *       hName;
 
-   if( sqlite3_open_v2( pszdbName, &db, hb_parni( 2 ), NULL ) == SQLITE_OK )
+   if( s_openDB( hb_parcx( 1 ), &hName, &pszFree, &db, hb_parni( 2 ), hb_parc( 3 ) ) == SQLITE_OK )
    {
       HB_SQLITE3 * hbsqlite3;
 
@@ -804,6 +840,7 @@ HB_FUNC( SQLITE3_OPEN_V2 )
       hb_retptr( NULL );
    }
 
+   hb_strfree( hName );
    if( pszFree )
       hb_xfree( pszFree );
 #else
@@ -2519,7 +2556,19 @@ HB_FUNC( SQLITE3_DB_FILENAME )
    HB_SQLITE3 * pHbSqlite3 = ( HB_SQLITE3 * ) hb_sqlite3_param( 1, HB_SQLITE3_DB, HB_TRUE );
 
    if( pHbSqlite3 && pHbSqlite3->db && HB_ISCHAR( 2 ) )
-      hb_retc( ( const char * ) sqlite3_db_filename( pHbSqlite3->db, hb_parc( 2 ) ) );
+   {
+      const char * pszName = ( const char * ) sqlite3_db_filename( pHbSqlite3->db, hb_parc( 2 ) );
+      char * pszVfs = NULL;
+
+      /* see note about file names in s_openDB() */
+      if( pszName &&
+          sqlite3_file_control( pHbSqlite3->db, hb_parc( 2 ), SQLITE_FCNTL_VFSNAME, &pszVfs ) == SQLITE_OK &&
+          pszVfs && strcmp( pszVfs, "harbour" ) == 0 )
+         hb_retstr_utf8( pszName );
+      else
+         hb_retc( pszName );
+      sqlite3_free( pszVfs );
+   }
    else
       hb_errRT_BASE_SubstR( EG_ARG, 0, NULL, HB_ERR_FUNCNAME, HB_ERR_ARGS_BASEPARAMS );
 #else
