@@ -577,7 +577,7 @@ static int _pdf417_isdigit( char ch  )
 
 static int _pdf417_isalpha( char ch  )
 {
-   return ( ' ' <= ch && ( unsigned char ) ch <= 127 ) || ch == '\t' || ch == '\n' || ch == '\r';
+   return ( ' ' <= ch && ( unsigned char ) ch < 127 ) || ch == '\t' || ch == '\n' || ch == '\r';
 }
 
 static int _pdf417_upperno( char ch  )
@@ -759,7 +759,7 @@ static int _pdf417_encode_byte( const char * szCode, int iLen, int * pCW, int iP
             return -1;
 
          for( ; i < iLen; i++ )
-            pCW[ iPos++ ] = szCode[ i ];
+            pCW[ iPos++ ] = ( unsigned char ) szCode[ i ];
       }
    }
    return iPos;
@@ -1097,7 +1097,9 @@ static int _pdf417_encode( const char * szCode, int iLen, int * pCW )
             else
             {
                pCW[ iPos++ ] = SHIFT_BYTE;
-               pCW[ iPos++ ] = szCode[ i ];
+               pCW[ iPos++ ] = ( unsigned char ) szCode[ i ];
+               pCW[ iPos++ ] = LATCH_TEXT;  /* reset submode to UPPER */
+               iStart = i + 1;
             }
          }
       }
@@ -1154,8 +1156,10 @@ static int _pdf417_encode( const char * szCode, int iLen, int * pCW )
                   ;
                if( j - i >= 16 )
                {
-                  pCW[ iPos++ ] = SHIFT_BYTE;
-                  pCW[ iPos++ ] = szCode[ i ];
+                  /* SHIFT_BYTE is allowed in text mode only */
+                  pCW[ iPos++ ] = LATCH_BYTE;
+                  pCW[ iPos++ ] = ( unsigned char ) szCode[ i ];
+                  iStart = i + 1;
                }
                else
                {
@@ -1169,6 +1173,7 @@ static int _pdf417_encode( const char * szCode, int iLen, int * pCW )
             iPos = _pdf417_encode_numeric( szCode + iStart, i - iStart, pCW, iPos );
             if( iPos == -1 || iPos >= MAX_CODEWORD_COUNT - 2 )
                return -1;
+            pCW[ iPos++ ] = LATCH_TEXT;
             iMode = LATCH_TEXT;
             iStart = i;
          }

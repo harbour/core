@@ -7,6 +7,17 @@
    Entries may not always be in chronological/commit order.
    See license at the end of file. */
 
+2027-01-01 12:26 UTC+0100 Aleksander Czajczynski (hb fki.pl)
+  * contrib/hbzebra/pdf417.c
+    ! bunch of PDF417 barcode fixes found during testing:
+      numbers followed by text _pdf417_encode() - write the missing
+      switch back to text.
+      Not sure if anyone ever uses that, non-ASCII character inside text:
+      move iStart past uppercase latch, then earlier text isn't encoded
+      twice. Same problem with SHIFT_BYTE only allowed from text mode.
+      Added casts, also in negative codewords _pdf417_encode_byte().
+      Char 127 (DEL) now excluded from text range.
+
 2027-01-01 11:47 UTC+0100 Aleksander Czajczynski (hb fki.pl)
   * src/vm/strapi.c
     ! fixed hb_itemGetStrUTF8() for multibyte codepages like BIG5 or GBK.
